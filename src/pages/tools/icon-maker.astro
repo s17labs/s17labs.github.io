@@ -24,7 +24,12 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
   <div class="workspace">
     <!-- Preview -->
     <div class="panel preview-panel">
-      <h2 class="panel-title">Preview</h2>
+      <div class="panel-header-row">
+        <h2 class="panel-title">Preview</h2>
+        <button type="button" class="btn-sm" id="open-icon-btn">Open SVG</button>
+        <input type="file" id="open-icon-input" accept=".svg,image/svg+xml" hidden />
+      </div>
+      <div class="status-msg error" id="open-icon-error" role="alert" aria-atomic="true"></div>
       <div class="canvas-wrapper">
         <div id="preview-container">
           <div class="icon-placeholder" id="placeholder">

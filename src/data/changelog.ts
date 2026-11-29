@@ -12,6 +12,13 @@ export interface ChangelogEntry {
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-11-29',
+    title: 'Reopen SVGs in Icon Maker',
+    description:
+      'Use Open SVG to load a previously exported icon and edit its artwork, colors, background, scale, and offset.',
+    tool: { name: 'Icon Maker', href: '/tools/icon-maker/' },
+  },
+  {
     date: '2026-11-27',
     title: 'Look up icons in Icon Maker',
     description:
