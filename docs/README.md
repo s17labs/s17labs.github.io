@@ -1,10 +1,10 @@
-# s17labs.github.io — Docs
+# s17labs.github.io documentation
 
 Homepage and browser tools suite for **s17 Labs**, deployed at
 <https://s17labs.github.io>. An Astro static site (zero runtime JS frameworks)
 that also hosts the self-contained, privacy-first s17 Labs Tools.
 
-> Agent? Read [`AGENTS.md`](../AGENTS.md) first — it has the build commands,
+> Agent? Read [`AGENTS.md`](../AGENTS.md) first. It has the build commands,
 > guardrails, and commit/PR rules. This file is the human-oriented map of
 > what's in the repo and where it lives.
 
@@ -76,17 +76,16 @@ Key patterns:
   Anything used twice gets promoted from tool stylesheets into `tool.css`.
 - **Upload preview tiles** use the shared `.dz-thumb img` rule (`object-fit: contain`
   shows the whole image, including the SVG tool's rendered artwork). Tiles are
-  created at runtime in client TS, so this rule must stay unscoped in `tool.css`
-  — a page-scoped `.dz-thumb` selector can never match them.
-- **Production CSS order differs from dev** — page stylesheets load BEFORE
+  created at runtime in client TS, so this rule must stay unscoped in
+  `tool.css`. A page-scoped `.dz-thumb` selector can never match them.
+- **Production CSS order differs from dev.** Page stylesheets load BEFORE
   `tool.css`, so page overrides must win on specificity (e.g.
   `.workspace .panel`), never on source order.
-- **New shared UI needs a specimen** — adding a component, button, link
-  style, token, or page pattern? Showcase it on `/design/`
+- **New shared UI needs a specimen.** Add each new component, button, link
+  style, token, or page pattern on `/design/`
   (`src/pages/design.astro`) using the real classes, or it will drift
   undocumented.
-- Everything is **fully client-side** ("your data never leaves your browser")
-  — no server endpoints, no analytics.
+- Everything is **fully client-side** ("your data never leaves your browser"). The site uses neither server endpoints nor analytics.
 
 ### Changelog entry format
 
@@ -113,16 +112,14 @@ Site-wide entries may omit `tool`.
 
 | Component | Role |
 |---|---|
-| `TopBar.astro` | Sticky bar — back link, page header, search, hamburger menu. Props: `title`, `backHref`, `backLabel`, `width` |
+| `TopBar.astro` | Sticky bar with a back link, page header, search, and hamburger menu. Props: `title`, `backHref`, `backLabel`, `width` |
 | `SearchDialog.astro` | The search dialog. Rendered on **every** page so the bar button and the home FAB drive the same one |
 | `SearchFab.astro` | Floating search button, used on `/` where there is no bar |
 
 - Pages pass `barTitle` (plus optional `backHref` / `backLabel` / `barWidth`)
-  to `BaseLayout`. Omit `barTitle` and you get the bare FAB — that is the home
-  page's configuration.
+  to `BaseLayout`. The home page omits `barTitle` to show the floating search button on its own.
 - **The bar and the content are separate measures.** `barWidth` sets the bar
-  alone: 900px on every page that has one. The page column below it is whatever
-  that page's shell uses — 680px on `/tools/` and `/projects/`, 900px on
+  alone: 900px on every page that has one. The page column below it is sized by its page shell. The column is 680px on `/tools/` and `/projects/`, 900px on
   `/design/`, `/privacy/` and `/terms/`, 680px on the tool pages (900px for
   Icon Maker). So on most pages the bar is deliberately wider than the content;
   don't "fix" that by matching them, and don't let them drift apart by accident
@@ -132,8 +129,7 @@ Site-wide entries may omit `tool`.
 - The bar's grid gives the back and action tracks fixed minimums, so a long
   title ellipsizes on narrow screens instead of squeezing the back button.
 - **Search** (<kbd>/</kbd> or <kbd>⌘K</kbd>) indexes tools, projects, pages,
-  and `/design/` sections straight from the existing registries — there is no
-  separate index to keep in sync. Arrow keys move, <kbd>Enter</kbd> opens,
+  and `/design/` sections straight from the existing registries. Arrow keys move, <kbd>Enter</kbd> opens,
   <kbd>Esc</kbd> closes. A result on the current page (a design section, a
   project) closes the dialog as well as navigating, since a hash change never
   unloads the page.
@@ -150,16 +146,17 @@ Site-wide entries may omit `tool`.
 Native Astro pages sharing the s17 design system, served at
 [s17labs.github.io/tools](https://s17labs.github.io/tools). Logic is
 typechecked TypeScript in `src/scripts/tools/` (shared helpers in `lib.ts`
-and `zip-export.ts`) — keep it free of Node-only APIs.
+and `zip-export.ts`). Keep it free of Node-only APIs.
 
-- **Icon Maker** — icons from Font Awesome, Bootstrap Icons, uploaded SVG artwork, text, Noto/Twemoji;
-  per-path and merged-region colors for uploaded SVGs; solid + gradient backgrounds; SVG/PNG + full
-  Android launcher package (XMLs, mipmaps, Material You) export.
-- **Image Resizer** — batch resize with aspect lock.
-- **Image Compressor** — batch compression/conversion to JPEG, PNG, or WebP with a quality slider, before/after sizes and percentage saved, and single/ZIP download; in "Original" mode it keeps the source when a re-encode would be larger.
-- **SVG to PNG** — vector → transparent PNG rasterization.
-- **Case Converter** — string conventions and writing formats.
-- **QR Generator** — QR codes with custom colors/sizes, PNG/SVG export.
+- **Icon Maker.** Create icons from Font Awesome, Bootstrap Icons, uploaded SVG
+  artwork, text, or Noto/Twemoji. Recolor individual paths and merged regions
+  in uploaded SVGs and add solid or gradient backgrounds. Export SVG, PNG, or
+  a full Android launcher package (XMLs, mipmaps, Material You).
+- **Image Resizer.** Resize batches of images with optional aspect ratio locking.
+- **Image Compressor.** Compress or convert batches of images to JPEG, PNG, or WebP with a quality slider, before/after sizes and percentage saved, and single or ZIP downloads. In "Original" mode it keeps the source when a re-encode would be larger.
+- **SVG to PNG.** Convert vector graphics to transparent PNGs.
+- **Case Converter.** Convert strings between programming and writing case conventions.
+- **QR Generator.** Generate QR codes with custom colors and sizes, then export as PNG or SVG.
 
 ### Icon Maker: reopen an exported icon
 
@@ -188,7 +185,7 @@ is rejected with a clear error.
   separate color targets. Each split region keeps the source path's original
   `fill-rule`, including nonzero winding.
 - A merged path remains intact when splitting would be unsafe or would change
-  the artwork — for example, overlapping regions, translucent paths, ambiguous
+  the artwork. This can occur with overlapping regions, translucent paths, ambiguous
   internal contours, or a split that fails comparison with the original
   compound fill.
 - The upload card reports both the source path count and the resulting
@@ -200,10 +197,10 @@ is rejected with a clear error.
 
 ## Design System & Brand
 
-Tokens, typography, iconography, and components — documented and showcased
-with live specimens (real classes, so docs can't drift) at
+The design page documents tokens, typography, iconography, and components
+with live examples that use the site's CSS classes. The examples are defined in
+`src/pages/design.astro` and `src/styles/design.css`.
 [s17labs.github.io/design](https://s17labs.github.io/design/)
-(`src/pages/design.astro`, `src/styles/design.css`).
 
 - Dark-first aesthetic; accent red `#ff4136`; Aldrich display, Verdana body,
   Courier New for data.
@@ -231,10 +228,10 @@ Link previews / SEO live in `src/components/BaseHead.astro`: canonical URL,
 
 ## Site Data & Footer
 
-- `src/data/site.ts` — `SITE` object: urls, socials, projects, byline.
+- `src/data/site.ts` defines the `SITE` object with URLs, social links, projects, and the byline.
   Footer sections (brand, Resources, Legal, Links) are defined in
   `src/components/Footer.astro`.
-- `src/components/Footer.astro` — renders the four footer columns plus
+- `src/components/Footer.astro` renders the four footer columns plus
   copyright. To add a site page link, extend the Resources section.
 
 ## Deploy
@@ -242,7 +239,7 @@ Link previews / SEO live in `src/components/BaseHead.astro`: canonical URL,
 `.github/workflows/deploy.yml`: every push to `main` builds (Node 22,
 `withastro/action@v3`) and deploys `dist/` to GitHub Pages
 (`actions/deploy-pages@v4`); `workflow_dispatch` supported. There are no
-checks on PRs — run `npm run build` locally before merging.
+checks on PRs. Run `npm run build` locally before merging.
 
 ## Contributing
 
