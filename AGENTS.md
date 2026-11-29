@@ -55,6 +55,7 @@ scripts/og-preview.mjs        # regenerates public/og/*.png from one card templa
 Key patterns:
 
 - When adding a tool, create `src/pages/tools/<slug>.astro` using `ToolLayout`, put client logic in `src/scripts/tools/<slug>.ts`, and register it in `src/data/tools.ts`. The `/tools/` listing renders from that registry.
+- Keep the root `README.md` Tools section in registry order, with one bullet per tool. Start each bullet with the bold, linked tool name and a short description. Document features, workflows, and export options within that tool's bullet. Update the entry when adding a tool or changing its features.
 - Include a new entry in `src/data/changelog.ts` in the same PR as every new tool or user-facing tool feature. Keep entries newest first and include the release date (`YYYY-MM-DD`), a short title, a description of what users can do, and a link to the tool. The full `/changelog/` page and the three-entry **What's new** card on `/tools/` both render from this file.
 - Standard tools share one design system (`src/styles/tool.css` + `ToolLayout.astro`).
 - Every page's header, back link, search, and menu come from `TopBar.astro`, rendered once by `BaseLayout`. Pass `barTitle` (plus optional `backHref`/`backLabel`/`barWidth`) — never hand-roll a page header. Omit `barTitle` (home) and `BaseLayout` renders just `SearchFab.astro`; `SearchDialog.astro` renders on every page either way. Site links and `/design/` sections live in `src/data/nav.ts`.

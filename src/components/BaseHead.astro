@@ -1,5 +1,6 @@
 ---
 import { SITE } from '../data/site';
+import { TOOLS } from '../data/tools';
 
 interface Props {
   title: string;
@@ -22,6 +23,10 @@ const site = Astro.site ?? SITE.url;
 const canonical = new URL(Astro.url.pathname, site);
 const ogImage = new URL(image, site);
 const base = import.meta.env.BASE_URL;
+const toolsPath = `${base.replace(/\/$/, '')}/tools`;
+const pathname = Astro.url.pathname.replace(/\/$/, '');
+const isToolsPage =
+  pathname === toolsPath || TOOLS.some(({ slug }) => pathname === `${toolsPath}/${slug}`);
 ---
 
 <meta charset="utf-8" />
@@ -41,7 +46,7 @@ const base = import.meta.env.BASE_URL;
 <meta name="description" content={description} />
 <link rel="canonical" href={canonical} />
 <link rel="icon" href="/favicon.ico" />
-<link rel="manifest" href={`${base}manifest.webmanifest`} />
+{isToolsPage && <link rel="manifest" href={`${base}manifest.webmanifest`} />}
 <link rel="apple-touch-icon" href={`${base}icons/apple-touch-icon.png`} />
 <link rel="icon" type="image/png" sizes="192x192" href={`${base}icons/icon-192.png`} />
 <link rel="icon" type="image/png" sizes="512x512" href={`${base}icons/icon-512.png`} />
@@ -66,8 +71,12 @@ const base = import.meta.env.BASE_URL;
 
 <meta name="generator" content={Astro.generator} />
 <meta name="theme-color" content="#0e0e10" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-title" content="s17 Labs" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+{isToolsPage && (
+  <>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="s17 Labs" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  </>
+)}
 <meta name="color-scheme" content="dark" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
