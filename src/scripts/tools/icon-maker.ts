@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { library, findIconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { iconSvg } from '../../icons';
-import { announce, downloadBlob, svgTextToPngBlob } from './lib';
+import { announce, downloadBlob, normalizeHex, svgTextToPngBlob } from './lib';
 import { initColorPickers, setColorPickerValue } from './color-picker';
 import { paintRangeFill } from '../range-fill';
 import { LOCAL_EMOJI } from './emoji-assets';
@@ -73,6 +73,14 @@ interface VectorPath {
   label?: string; // uploaded SVG path or merged-region label
 }
 
+const DEFAULT_ICON_COLORS = {
+  iconColor: '#ffffff',
+  bgColor: '#ff4136',
+  bgType: 'solid',
+  bgColor2: '#ffffff',
+  bgAngle: 90, // CSS gradient angle in degrees (0 = up, 90 = right)
+};
+
 const S = {
   source: 'fa', // 'fa' | 'bi' | 'text' | 'noto' | 'twemoji' | 'svg'
   iconName: '', // FA/BI icon name, raw emoji character, text value, or SVG filename
@@ -84,11 +92,7 @@ const S = {
   fontItalic: false,
   fontUnderline: false,
   textSpacing: 0, // letter-spacing in inner text-viewport units
-  iconColor: '#ffffff',
-  bgColor: '#ff4136',
-  bgType: 'solid', // 'solid' | 'gradient' (linear, two stops)
-  bgColor2: '#ffffff', // gradient end stop
-  bgAngle: 90, // CSS gradient angle in degrees (0 = up, 90 = right)
+  ...DEFAULT_ICON_COLORS,
   bgShape: 'circle',
   iconScale: 70,
   iconOffsetY: 0, // vertical icon offset in canvas units (− up · + down)
@@ -167,11 +171,14 @@ const INPUT_CONFIG = {
   },
 } as const;
 
+type IconSource = keyof typeof INPUT_CONFIG;
+let openSvgRevision = 0;
+
 function isVectorSource(source: string): boolean {
   return source === 'fa' || source === 'bi' || source === 'svg';
 }
 
-function setSource(src: keyof typeof INPUT_CONFIG): void {
+function setSource(src: IconSource): void {
   S.source = src;
   S.valid = false;
   S.paths = null;
@@ -1458,9 +1465,7 @@ function collectUploadedSvgPaths(root: Element, viewBounds: SvgPathBounds): Uplo
   return { paths, pathCount: pathElementCount };
 }
 
-function parseUploadedSvg(
-  svgText: string
-): { paths: VectorPath[]; viewBox: string; pathCount: number } {
+function parseSvgRoot(svgText: string): Element {
   // Reject document types before XML parsing. A doctype can declare entities,
   // and rejecting it only after DOMParser has already expanded them would
   // leave an avoidable resource-exhaustion path.
@@ -1484,6 +1489,13 @@ function parseUploadedSvg(
     throw new Error('This file is not a standard SVG document.');
   }
 
+  return root;
+}
+
+function parseUploadedSvg(
+  svgText: string
+): { paths: VectorPath[]; viewBox: string; pathCount: number } {
+  const root = parseSvgRoot(svgText);
   assertSafeSvgElement(root);
   const view = parseSvgViewBox(root);
   const { paths, pathCount } = collectUploadedSvgPaths(root, {
@@ -2038,6 +2050,7 @@ function clearSvgUploadState(): void {
 }
 
 async function handleSvgFile(file: File): Promise<void> {
+  openSvgRevision++;
   const seq = ++svgSeq;
   setSvgError(false);
 
@@ -2073,22 +2086,25 @@ async function handleSvgFile(file: File): Promise<void> {
     err(false);
     setSvgError(false);
 
-    const [, , viewWidth, viewHeight] = parsed.viewBox.split(' ').map(Number);
-    const pathLabel = parsed.pathCount === 1 ? '1 path' : `${parsed.pathCount} paths`;
-    const regionLabel = ` · ${parsed.paths.length} color ${
-      parsed.paths.length === 1 ? 'region' : 'regions'
-    }`;
-    document.getElementById('svg-file-name')!.textContent = file.name;
-    document.getElementById('svg-file-meta')!.textContent = `${pathLabel}${regionLabel} · ${viewWidth} × ${viewHeight}`;
-    document.getElementById('svg-file-card')!.hidden = false;
-    document.getElementById('svg-upload-title')!.textContent = 'Replace SVG';
-    document.getElementById('svg-upload-subtitle')!.textContent = 'Choose a different SVG file';
-    updateSvgRegionControls(true);
+    showSvgArtwork(parsed.pathCount);
     render();
   } catch (e) {
     if (seq !== svgSeq || S.source !== 'svg') return;
     setSvgError(true, e instanceof Error ? e.message : 'This SVG could not be used.');
   }
+}
+
+function showSvgArtwork(pathCount: number): void {
+  const [, , viewWidth, viewHeight] = S.viewBox.split(' ').map(Number);
+  const pathLabel = pathCount === 1 ? '1 path' : `${pathCount} paths`;
+  const regions = S.paths!.length;
+  const regionLabel = `${regions} color ${regions === 1 ? 'region' : 'regions'}`;
+  document.getElementById('svg-file-name')!.textContent = S.iconName;
+  document.getElementById('svg-file-meta')!.textContent = `${pathLabel} · ${regionLabel} · ${viewWidth} × ${viewHeight}`;
+  document.getElementById('svg-file-card')!.hidden = false;
+  document.getElementById('svg-upload-title')!.textContent = 'Replace SVG';
+  document.getElementById('svg-upload-subtitle')!.textContent = 'Choose a different SVG file';
+  updateSvgRegionControls(true);
 }
 
 document.getElementById('svg-upload-btn')!.addEventListener('click', () => elSvgFileInput.click());
@@ -2118,6 +2134,7 @@ document.getElementById('svg-path-reset')!.addEventListener('click', () => {
   render();
 });
 document.getElementById('svg-file-remove')!.addEventListener('click', () => {
+  openSvgRevision++;
   clearSvgUploadState();
   S.paths = null;
   S.iconName = '';
@@ -2321,7 +2338,10 @@ for (const b of document.querySelectorAll<HTMLElement>('.shape-btn')) {
 }
 
 for (const b of document.querySelectorAll<HTMLElement>('.source-btn')) {
-  b.addEventListener('click', () => setSource(b.dataset.source as keyof typeof INPUT_CONFIG));
+  b.addEventListener('click', () => {
+    openSvgRevision++;
+    setSource(b.dataset.source as IconSource);
+  });
 }
 
 const elIconScale = document.getElementById('icon-scale') as HTMLInputElement;
@@ -2473,6 +2493,28 @@ function exportBaseName(): string {
   return `${provider}_${name}_${S.bgType === 'gradient' ? 'gradient' : 'solid'}`;
 }
 
+const ICON_SETTINGS_ATTR = 'data-s17-icon-maker';
+
+async function buildEditableSVG(): Promise<string> {
+  // Artwork is already in the SVG. Save details the drawing alone cannot
+  // express, such as the source, hidden colors, and linked region colors.
+  const settings = JSON.stringify({
+    version: 1,
+    source: S.source,
+    iconName: S.iconName,
+    iconColor: S.iconColor,
+    bgColor: S.bgColor,
+    bgColor2: S.bgColor2,
+    bgType: S.bgType,
+    bgAngle: S.bgAngle,
+    regions: S.source === 'svg'
+      ? S.paths?.map(({ color, label }) => ({ custom: !!color, label }))
+      : undefined,
+  });
+  const svg = await buildExportSVG();
+  return svg.replace('<svg ', () => `<svg ${ICON_SETTINGS_ATTR}="${escapeXml(settings)}" `);
+}
+
 async function exportAs(fmt: string): Promise<void> {
   if (!S.valid) {
     exportError(true, EXPORT_ERROR_DEFAULT);
@@ -2488,7 +2530,7 @@ async function exportAs(fmt: string): Promise<void> {
   const fname = exportBaseName();
 
   if (fmt === 'svg') {
-    downloadBlob(new Blob([await buildExportSVG()], { type: 'image/svg+xml' }), fname + '.svg');
+    downloadBlob(new Blob([await buildEditableSVG()], { type: 'image/svg+xml' }), fname + '.svg');
     announce(`SVG icon downloaded as ${fname}.svg`);
     return;
   }
@@ -2504,6 +2546,251 @@ async function exportAs(fmt: string): Promise<void> {
 for (const b of document.querySelectorAll<HTMLElement>('.export-btn')) {
   b.addEventListener('click', () => void exportAs(b.dataset.fmt!));
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Reopen an exported icon
+// ─────────────────────────────────────────────────────────────────────────────
+const OPEN_ICON_ERROR = 'Choose an SVG exported from Icon Maker. Use Upload SVG to add foreground artwork.';
+
+function requireIconExport(condition: unknown): asserts condition {
+  if (!condition) throw new Error(OPEN_ICON_ERROR);
+}
+
+function exportColor(value: unknown): string {
+  const color = typeof value === 'string' ? normalizeHex(value) : null;
+  requireIconExport(color);
+  return color;
+}
+
+function exportNumber(element: Element, attribute: string, min: number, max: number): number {
+  const raw = element.getAttribute(attribute);
+  const number = Number(raw);
+  requireIconExport(raw?.trim() && number >= min && number <= max);
+  return number;
+}
+
+function readIconSettings(root: Element) {
+  const raw = root.getAttribute(ICON_SETTINGS_ATTR);
+  if (raw === null) return null;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error('The SVG contains invalid Icon Maker settings.');
+  }
+  requireIconExport(parsed && typeof parsed === 'object');
+  const settings = parsed as Record<string, unknown>;
+  if (settings.version !== 1) throw new Error('This SVG uses an unsupported version of Icon Maker settings.');
+
+  const { source, iconName, bgType, bgAngle, regions } = settings;
+  requireIconExport(typeof source === 'string' && Object.hasOwn(INPUT_CONFIG, source));
+  requireIconExport(typeof iconName === 'string');
+  requireIconExport(bgType === 'solid' || bgType === 'gradient');
+  requireIconExport(typeof bgAngle === 'number' && Number.isInteger(bgAngle) && bgAngle >= 0 && bgAngle < 360);
+  return {
+    source: source as IconSource,
+    iconName,
+    iconColor: exportColor(settings.iconColor),
+    bgColor: exportColor(settings.bgColor),
+    bgColor2: exportColor(settings.bgColor2),
+    bgType,
+    bgAngle,
+    regions,
+  };
+}
+
+function readExportBackground(rect: Element | undefined, defs: Element | undefined) {
+  const background = { ...DEFAULT_ICON_COLORS, bgShape: 'none' };
+  if (!rect) {
+    requireIconExport(!defs);
+    return background;
+  }
+  requireIconExport(rect.getAttribute('width') === '100' && rect.getAttribute('height') === '100');
+  const radius = exportNumber(rect, 'rx', 0, 50);
+  requireIconExport(radius === 0 || radius === 14 || radius === 50);
+  background.bgShape = radius === 0 ? 'square' : radius === 14 ? 'rounded' : 'circle';
+  const fill = rect.getAttribute('fill');
+  if (!defs) return { ...background, bgColor: exportColor(fill) };
+
+  const gradient = defs.firstElementChild;
+  requireIconExport(fill === 'url(#s17-im-bg-grad)' && defs.children.length === 1 &&
+    gradient?.localName === 'linearGradient' && gradient.id === 's17-im-bg-grad');
+  const [start, end] = gradient.children;
+  requireIconExport(gradient.children.length === 2 && start.localName === 'stop' && end.localName === 'stop');
+  const dx = exportNumber(gradient, 'x2', 0, 1) - exportNumber(gradient, 'x1', 0, 1);
+  const dy = exportNumber(gradient, 'y1', 0, 1) - exportNumber(gradient, 'y2', 0, 1);
+  requireIconExport(Math.abs(Math.hypot(dx, dy) - 1) < 0.001);
+  return {
+    ...background,
+    bgColor: exportColor(start.getAttribute('stop-color')),
+    bgColor2: exportColor(end.getAttribute('stop-color')),
+    bgType: 'gradient',
+    bgAngle: (Math.round(Math.atan2(dx, dy) * 180 / Math.PI) + 360) % 360,
+  };
+}
+
+function readExportForeground(
+  icon: Element,
+  fileName: string,
+  settings: ReturnType<typeof readIconSettings>
+): Partial<typeof S> & { source: IconSource; iconName: string } {
+  if (icon.localName === 'image') {
+    const uri = icon.getAttribute('href');
+    // Only embedded images travel back into the generated <image>. The
+    // decoded artwork stays in SVG image mode, isolated from the document.
+    requireIconExport(!icon.children.length && uri &&
+      (/^data:image\/(?:svg\+xml|png);base64,[a-z\d+/]+=*$/i.test(uri) ||
+        /^data:image\/svg\+xml,(?:[a-z\d_.!~*'()-]|%[\da-f]{2})+$/i.test(uri)));
+    const source = settings?.source ?? 'noto';
+    requireIconExport(source === 'noto' || source === 'twemoji');
+    const codePoints = /^emoji_([a-f\d]{1,6}(?:-[a-f\d]{1,6})*)_(?:solid|gradient)/i.exec(fileName)?.[1]
+      .split('-').map((part) => parseInt(part, 16));
+    const legacyName = codePoints?.every((cp) => cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff))
+      ? codePoints.map((cp) => String.fromCodePoint(cp)).join('')
+      : '';
+    return { source, iconName: settings?.iconName ?? legacyName, emojiUri: uri };
+  }
+
+  const { viewBox } = parseSvgViewBox(icon);
+  const children = Array.from(icon.children);
+  const [text] = children;
+  if (children.length === 1 && text.localName === 'text') {
+    requireIconExport(!settings || settings.source === 'text');
+    const font = TEXT_FONTS.find(({ stack }) => stack === text.getAttribute('font-family'));
+    const textValue = text.textContent ?? '';
+    requireIconExport(font && !text.children.length && textValue && [...textValue].length <= 8);
+    const fontWeight = exportNumber(text, 'font-weight', 100, 900);
+    requireIconExport(fontWeight % 100 === 0);
+    return {
+      source: 'text', iconName: textValue, textValue,
+      fontFamily: font.name, fontStack: font.stack, fontWeight,
+      fontItalic: text.getAttribute('font-style') === 'italic',
+      fontUnderline: text.getAttribute('text-decoration') === 'underline',
+      textSpacing: exportNumber(text, 'letter-spacing', -10, 30),
+      iconColor: exportColor(text.getAttribute('fill')),
+    };
+  }
+
+  requireIconExport(children.length && children.length <= MAX_SVG_PATHS);
+  const vectorName = /^(fontawesome|bootstrap)_([a-z\d-]+)_(?:solid|gradient)(?: \(\d+\))?\.svg$/i.exec(fileName);
+  const legacySource = vectorName?.[1].toLowerCase() === 'fontawesome' ? 'fa' : vectorName ? 'bi' : 'svg';
+  const source = settings?.source ?? legacySource;
+  requireIconExport(source === 'fa' || source === 'bi' || source === 'svg');
+  const iconColor = settings?.iconColor ?? exportColor(children[0].getAttribute('fill'));
+  const regions = settings?.regions;
+  requireIconExport(regions === undefined || (Array.isArray(regions) && regions.length === children.length));
+  const paths = children.map((path, index): VectorPath => {
+    const d = path.getAttribute('d');
+    requireIconExport(path.localName === 'path' && !path.children.length && d);
+    validatePathData(d);
+    const fill = exportColor(path.getAttribute('fill'));
+    const fillRule = path.getAttribute('fill-rule') ?? undefined;
+    requireIconExport(!fillRule || fillRule === 'evenodd' || fillRule === 'nonzero');
+    const opacity = path.getAttribute('opacity');
+    const region: unknown = regions?.[index];
+    let color = fill === iconColor ? undefined : fill;
+    let label: string | undefined;
+    if (region !== undefined) {
+      requireIconExport(region && typeof region === 'object' && 'custom' in region &&
+        typeof region.custom === 'boolean');
+      if (region.custom) color = fill;
+      if ('label' in region && typeof region.label === 'string') label = region.label.slice(0, 128);
+    }
+    return { d, fillRule, opacity: opacity === null ? undefined : String(parseSvgOpacity(opacity, 'opacity')), color, label };
+  });
+  requireIconExport(source === 'svg' || paths.every((path) => !path.color));
+  return { source, iconName: settings?.iconName ?? vectorName?.[2] ?? fileName, iconColor, paths, viewBox };
+}
+
+function readEditableSVG(svgText: string, fileName: string) {
+  const root = parseSvgRoot(svgText);
+  requireIconExport(root.namespaceURI === SVG_NS && root.getAttribute('viewBox') === '0 0 100 100');
+  const settings = readIconSettings(root);
+  // Read the layout emitted by buildSVG, including exports that predate
+  // the settings attribute. No elements or styles from the file are mounted.
+  const children = Array.from(root.children);
+  if (children[0]?.localName === 'style') children.shift(); // embedded font
+  const defs = children[0]?.localName === 'defs' ? children.shift() : undefined;
+  const rect = children[0]?.localName === 'rect' ? children.shift() : undefined;
+  const [icon] = children;
+  requireIconExport(children.length === 1 && (icon.localName === 'svg' || icon.localName === 'image'));
+  const iconScale = exportNumber(icon, 'width', 20, 120);
+  const pad = (100 - iconScale) / 2;
+  requireIconExport(exportNumber(icon, 'height', 20, 120) === iconScale &&
+    exportNumber(icon, 'x', -10, 40) === pad);
+  const iconOffsetY = exportNumber(icon, 'y', -60, 90) - pad;
+  requireIconExport(Number.isInteger(iconScale) && Number.isInteger(iconOffsetY) &&
+    iconOffsetY >= -50 && iconOffsetY <= 50);
+  const background = readExportBackground(rect, defs);
+  const foreground = readExportForeground(icon, fileName, settings);
+  const colors = settings && {
+    iconColor: settings.iconColor,
+    bgColor: settings.bgColor,
+    bgColor2: settings.bgColor2,
+    bgType: settings.bgType,
+    bgAngle: settings.bgAngle,
+  };
+  return { ...background, ...foreground, ...colors, iconScale, iconOffsetY };
+}
+
+function restoreEditableIcon(icon: ReturnType<typeof readEditableSVG>): void {
+  setSource(icon.source);
+  Object.assign(S, icon);
+  if (icon.source !== 'svg') elIconInput.value = S.iconName;
+
+  setColorPickerValue(elIconColorField, S.iconColor);
+  setColorPickerValue(document.getElementById('cp-bg')!, S.bgColor);
+  setColorPickerValue(document.getElementById('cp-bg2')!, S.bgColor2);
+  setBgType(S.bgType);
+  setBgAngle(S.bgAngle);
+  setShape(S.bgShape);
+  elIconScale.value = String(S.iconScale);
+  elIconOffset.value = String(S.iconOffsetY);
+  document.getElementById('size-label')!.textContent = `${S.iconScale}%`;
+  document.getElementById('offset-label')!.textContent = `${S.iconOffsetY > 0 ? '+' : ''}${S.iconOffsetY}%`;
+
+  if (icon.source === 'text') {
+    syncStyleUI();
+    elTextSpacing.value = String(S.textSpacing);
+    document.getElementById('spacing-label')!.textContent = `${S.textSpacing > 0 ? '+' : ''}${S.textSpacing}`;
+  }
+
+  document.getElementById('android-preview')!.classList.remove('visible');
+  S.valid = true;
+  if (icon.source === 'svg') showSvgArtwork(S.paths!.length);
+  render();
+}
+
+const openIconInput = document.getElementById('open-icon-input') as HTMLInputElement;
+const openIconError = document.getElementById('open-icon-error')!;
+document.getElementById('open-icon-btn')!.addEventListener('click', () => openIconInput.click());
+openIconInput.addEventListener('change', async () => {
+  const file = openIconInput.files?.[0];
+  if (!file) return;
+  const revision = ++openSvgRevision;
+  openIconInput.value = '';
+  openIconError.classList.remove('visible');
+  openIconError.textContent = '';
+
+  try {
+    if (file.size > 8 * 1024 * 1024) throw new Error('Choose an Icon Maker SVG no larger than 8 MB.');
+    const svgText = await file.text().catch(() => {
+      throw new Error('The SVG file could not be read.');
+    });
+    if (revision !== openSvgRevision) return;
+    restoreEditableIcon(readEditableSVG(svgText, file.name));
+    announce('Icon opened for editing.');
+  } catch (error) {
+    if (revision !== openSvgRevision) return;
+    openIconError.classList.add('visible');
+    requestAnimationFrame(() => {
+      if (revision === openSvgRevision) {
+        openIconError.textContent = error instanceof Error ? error.message : OPEN_ICON_ERROR;
+      }
+    });
+  }
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Colors — the shared ColorField picker (src/scripts/tools/color-picker.ts)
