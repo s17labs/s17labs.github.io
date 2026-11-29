@@ -1,7 +1,7 @@
 /* s17 Labs Tools — minimal offline app shell.
    Network-first for same-origin navigations, cache-first for static assets,
    and an offline page when a navigation cannot be loaded. */
-const CACHE_NAME = 's17labs-shell-v1';
+const CACHE_NAME = 's17labs-shell-v2';
 
 // Relative to the registration scope so this also behaves at a subpath.
 const SHELL = [
