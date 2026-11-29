@@ -161,6 +161,14 @@ and `zip-export.ts`) — keep it free of Node-only APIs.
 - **Case Converter** — string conventions and writing formats.
 - **QR Generator** — QR codes with custom colors/sizes, PNG/SVG export.
 
+### Icon Maker: reopen an exported icon
+
+Click **Open SVG** beside Preview and select a file exported by Icon Maker.
+The editor restores the artwork, colors, background shape, scale, and offset
+locally in the browser. New exports also store the original source, hidden
+background colors, and path color assignments. Older exports restore settings
+that can be recovered from the artwork and filename.
+
 ### Icon Maker: uploaded SVG artwork
 
 The **Upload SVG** source parses artwork locally in the browser and renders it

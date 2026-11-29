@@ -48,6 +48,8 @@ The s17 Labs Tools suite lives in this repo and is served at [s17labs.github.io/
 
 Icon Maker's **Upload SVG** source parses filled artwork locally, supports colors for individual paths and safely separated merged regions, and preserves those colors in SVG, PNG, and Android VectorDrawable exports. Items without a custom color inherit Icon Color; resetting the path and region colors unlocks Icon Color again.
 
+Use **Open SVG** beside Preview to reopen an Icon Maker export and edit its artwork, colors, background, scale, and offset. New SVG exports also remember the original source and hidden color settings.
+
 **Image Compressor** re-encodes images locally to JPEG, PNG, or WebP with a quality slider, reports before/after file sizes and the percentage saved, and downloads results individually or as a ZIP. In "Original" mode it keeps the source file when re-encoding would make it bigger.
 
 All tools run fully client-side — no server endpoints. Font Awesome icon data comes from npm packages; client logic is typechecked TypeScript in `src/scripts/tools/`. Note: emoji SVGs in Icon Maker are fetched from a CDN at runtime, so emoji sources need network access. The registry lives in `src/data/tools.ts`.
