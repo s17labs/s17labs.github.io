@@ -145,7 +145,7 @@ const textFonts = [
         badges, labels-as-data — is <code>Courier New</code> monospace.
       </p>
       <div class="ds-type"><small>Aldrich — display · headings, panel titles, badges</small><p class="ds-display">Build lightly. Ship fast. Aa 0123456789</p></div>
-      <div class="ds-type"><small>Verdana — text · body, buttons, descriptions</small><p class="ds-body-sample">Your data never leaves your browser. Tools run entirely on-device — fast, private, and free.</p></div>
+      <div class="ds-type"><small>Verdana — text · body, buttons, descriptions</small><p class="ds-body-sample">Tools process your files locally in your browser.</p></div>
       <div class="ds-type"><small>Courier New — data · inputs, hex, meta, code</small><p class="ds-mono-sample">#ff4136 → #ffffff @ 90° · 512×512 · ic_launcher.xml</p></div>
       <table class="ds-table">
         <thead><tr><th>Usage</th><th>Spec</th></tr></thead>
@@ -428,7 +428,9 @@ const textFonts = [
         Fields stack label → control → hint with a 0.45rem rhythm. Text inputs
         speak Courier; selects speak Verdana with a CSS chevron. Color fields
         use <code>ColorField.astro</code> — a swatch that opens the shared
-        canvas picker next to its hex input. Focus is never color-shift alone
+        canvas picker next to its hex input. Use Tab to reach hue, saturation,
+        and brightness, and the arrow keys to adjust each. Escape returns focus
+        to the swatch. Focus is never color-shift alone
         — every control also draws the accent <code>:focus-visible</code> ring.
       </p>
       <div class="ds-demo">
@@ -443,7 +445,7 @@ const textFonts = [
         </div>
         <div class="field">
           <span class="group-label">Textarea</span>
-          <textarea readonly aria-label="Textarea specimen">Your data never leaves your browser.</textarea>
+          <textarea readonly aria-label="Textarea specimen">Tools process your files locally in your browser.</textarea>
         </div>
         <div class="field">
           <span class="group-label">Select</span>
@@ -601,7 +603,7 @@ const textFonts = [
       <table class="ds-table">
         <thead><tr><th>Rule</th><th>Spec</th></tr></thead>
         <tbody>
-          <tr><td>Client-side only</td><td>No server endpoints, no analytics — data never leaves the browser</td></tr>
+          <tr><td>Client-side processing</td><td>Tools process files locally. See the <a href="/privacy/" class="link-secondary-permanent">privacy policy</a> for network requests.</td></tr>
           <tr><td>Typecheck</td><td>Client TS is checked by astro check — no Node-only APIs in tools</td></tr>
           <tr><td>Commit</td><td>type(scope): short imperative summary, atomic, no AI trailers</td></tr>
           <tr><td>CSS order</td><td>Page stylesheets load before tool.css in prod — beat shared rules with specificity, never order</td></tr>
