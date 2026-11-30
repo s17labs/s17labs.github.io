@@ -85,7 +85,8 @@ Key patterns:
   style, token, or page pattern on `/design/`
   (`src/pages/design.astro`) using the real classes, or it will drift
   undocumented.
-- Everything is **fully client-side** ("your data never leaves your browser"). The site uses neither server endpoints nor analytics.
+- Tools process files and generate results **client-side**. Icon Maker may fetch
+  unbundled emoji artwork from jsDelivr. See the [privacy policy](PRIVACY.md).
 
 ### Changelog entry format
 
@@ -154,6 +155,8 @@ and `zip-export.ts`). Keep it free of Node-only APIs.
   a full Android launcher package (XMLs, mipmaps, Material You).
 - **Image Resizer.** Resize batches of images with optional aspect ratio locking.
 - **Image Compressor.** Compress or convert batches of images to JPEG, PNG, or WebP with a quality slider, before/after sizes and percentage saved, and single or ZIP downloads. In "Original" mode it keeps the source when a re-encode would be larger.
+- **Palette & Gradient Studio.** Extract a palette from an image, build gradients, and export CSS variables, PNG, or SVG.
+- **Favicon Generator.** Generate a favicon, PNG icons, an Apple touch icon, a web app manifest, and HTML tags from one SVG or PNG.
 - **SVG to PNG.** Convert vector graphics to transparent PNGs.
 - **Case Converter.** Convert strings between programming and writing case conventions.
 - **QR Generator.** Generate QR codes with custom colors and sizes, then export as PNG or SVG.
