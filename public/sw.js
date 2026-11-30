@@ -1,7 +1,8 @@
 /* s17 Labs Tools — minimal offline app shell.
    Network-first for same-origin navigations, cache-first for static assets,
    and an offline page when a navigation cannot be loaded. */
-const CACHE_NAME = 's17labs-shell-v2';
+const CACHE_PREFIX = 's17labs-shell-';
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 
 // Relative to the registration scope so this also behaves at a subpath.
 const SHELL = [
@@ -32,7 +33,11 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        ),
       )
       .then(() => self.clients.claim()),
   );
@@ -52,7 +57,8 @@ self.addEventListener('fetch', (event) => {
         try {
           response = await fetch(request, { cache: 'no-cache' });
         } catch {
-          return (await caches.match(request)) || caches.match(shellUrl('offline.html'));
+          const cache = await caches.open(CACHE_NAME);
+          return (await cache.match(request)) || cache.match(shellUrl('offline.html'));
         }
         if (response.ok) {
           const copy = response.clone();
@@ -70,7 +76,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(request).then(
+    caches.match(request, { cacheName: CACHE_NAME }).then(
       (cached) =>
         cached ||
         fetch(request).then((response) => {
