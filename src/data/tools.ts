@@ -11,7 +11,7 @@ export interface Tool {
 export const TOOLS_SECTION = {
   title: 's17 Labs Tools',
   description:
-    'A suite of lightweight, browser-based utilities that run entirely on your device. Fast, open-source, and privacy-first — your data never leaves your browser.',
+    'A suite of lightweight, open-source utilities that process files and generate results locally in your browser.',
 } as const;
 
 export const TOOLS: Tool[] = [

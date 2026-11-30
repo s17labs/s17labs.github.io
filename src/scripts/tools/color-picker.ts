@@ -23,6 +23,8 @@ interface Picker {
   canvas: HTMLCanvasElement;
   cursor: HTMLElement;
   hue: HTMLInputElement;
+  saturation: HTMLInputElement;
+  brightness: HTMLInputElement;
   preview: HTMLElement;
   hexPopup: HTMLInputElement;
   current: string;
@@ -130,6 +132,10 @@ function sync(p: Picker): void {
   p.hexPopup.value = hex;
   p.hue.value = String(Math.round(p.h));
   paintRangeFill(p.hue);
+  p.saturation.value = String(Math.round(p.s * 100));
+  p.brightness.value = String(Math.round(p.v * 100));
+  paintRangeFill(p.saturation);
+  paintRangeFill(p.brightness);
   moveCursor(p);
 }
 
@@ -204,7 +210,10 @@ function wire(p: Picker): void {
     e.stopPropagation();
     if (isDisabled(p.field)) return;
     if (openPicker === p) close(p);
-    else open(p);
+    else {
+      open(p);
+      if (e.detail === 0) p.hue.focus();
+    }
   });
 
   // Typing a hex edits the color without opening the popup.
@@ -237,6 +246,16 @@ function wire(p: Picker): void {
     commit(p);
   });
 
+  p.saturation.addEventListener('input', () => {
+    p.s = p.saturation.valueAsNumber / 100;
+    commit(p);
+  });
+
+  p.brightness.addEventListener('input', () => {
+    p.v = p.brightness.valueAsNumber / 100;
+    commit(p);
+  });
+
   p.canvasWrap.addEventListener('mousedown', (e) => {
     e.preventDefault();
     pickFromEvent(p, e);
@@ -261,9 +280,11 @@ function wire(p: Picker): void {
       const end = () => {
         window.removeEventListener('touchmove', move);
         window.removeEventListener('touchend', end);
+        window.removeEventListener('touchcancel', end);
       };
       window.addEventListener('touchmove', move, { passive: false });
       window.addEventListener('touchend', end);
+      window.addEventListener('touchcancel', end);
     },
     { passive: false }
   );
@@ -279,6 +300,8 @@ function createPicker(field: HTMLElement): Picker | null {
   const canvas = field.querySelector<HTMLCanvasElement>('[data-cp-canvas]');
   const cursor = field.querySelector<HTMLElement>('[data-cp-cursor]');
   const hue = field.querySelector<HTMLInputElement>('[data-cp-hue]');
+  const saturation = field.querySelector<HTMLInputElement>('[data-cp-saturation]');
+  const brightness = field.querySelector<HTMLInputElement>('[data-cp-brightness]');
   const preview = field.querySelector<HTMLElement>('[data-cp-preview]');
   const hexPopup = field.querySelector<HTMLInputElement>('[data-cp-hex-popup]');
   if (
@@ -291,6 +314,8 @@ function createPicker(field: HTMLElement): Picker | null {
     !canvas ||
     !cursor ||
     !hue ||
+    !saturation ||
+    !brightness ||
     !preview ||
     !hexPopup
   ) {
@@ -312,6 +337,8 @@ function createPicker(field: HTMLElement): Picker | null {
     canvas,
     cursor,
     hue,
+    saturation,
+    brightness,
     preview,
     hexPopup,
     current: '#' + current,
@@ -343,7 +370,11 @@ export function initColorPickers(root: ParentNode = document): void {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && openPicker) close(openPicker);
+    if (e.key !== 'Escape' || !openPicker) return;
+    const picker = openPicker;
+    const restoreFocus = picker.popup.contains(document.activeElement);
+    close(picker);
+    if (restoreFocus) picker.swatch.focus();
   });
 
   window.addEventListener('resize', () => {

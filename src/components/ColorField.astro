@@ -74,6 +74,12 @@ const hexLabel = `${name} hex value`;
         aria-label={`${name} hue`}
       />
     </div>
+    <div class="cp-adjustments">
+      <label for={`${id}-saturation`}>Saturation</label>
+      <input id={`${id}-saturation`} data-cp-saturation type="range" min="0" max="100" value="0" aria-label={`${name} saturation`} />
+      <label for={`${id}-brightness`}>Brightness</label>
+      <input id={`${id}-brightness`} data-cp-brightness type="range" min="0" max="100" value="100" aria-label={`${name} brightness`} />
+    </div>
     <div class="cp-bottom">
       <div class="cp-preview"><div class="cp-preview-fill" data-cp-preview></div></div>
       <input class="cp-hex-popup" data-cp-hex-popup type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label={hexLabel} />

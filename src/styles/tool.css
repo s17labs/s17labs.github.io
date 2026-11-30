@@ -396,9 +396,10 @@ select:focus {
   padding: 10px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
   width: 220px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   display: none;
   user-select: none;
-  touch-action: none;
 }
 
 .cp-popup.visible {
@@ -412,6 +413,7 @@ select:focus {
   border-radius: 4px;
   overflow: hidden;
   cursor: crosshair;
+  touch-action: none;
 }
 
 .cp-canvas {
@@ -451,6 +453,24 @@ select:focus {
   margin: 0;
   border: none;
   outline: none;
+}
+
+.cp-hue-track input.cp-hue:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cp-adjustments {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 10px;
+  padding: 14px 5px 4px;
+}
+
+.cp-adjustments label {
+  color: var(--primary-text);
+  font-size: 0.8rem;
 }
 
 .cp-hue-track input.cp-hue::-webkit-slider-thumb {

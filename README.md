@@ -34,7 +34,7 @@ npm run preview  # preview the production build
 
 The s17 Labs Tools suite lives in this repo and is served at [s17labs.github.io/tools](https://s17labs.github.io/tools/). Tools are native Astro pages sharing a common design system (`src/styles/tool.css`, `ToolLayout.astro`) with logic typechecked in `src/scripts/tools/`. The tool registry lives in `src/data/tools.ts`.
 
-All tools process your data in the browser. In supported browsers, you can install s17 Labs Tools from the listing or any tool page. The installed app opens at `/tools/`.
+All tools process your data in the browser. In supported browsers, you can install s17 Labs Tools from the listing or any tool page. The installed app opens at `/tools/`. Shared color pickers have keyboard controls for hue, saturation, and brightness.
 
 - **[Icon Maker](https://s17labs.github.io/tools/icon-maker/).** Create icons from Font Awesome, Bootstrap Icons, text, emoji, or SVG artwork. Export SVG, PNG, Android VectorDrawable, or a full Android launcher package.
   **Upload SVG** supports filled artwork and lets you recolor individual paths and regions that can be separated. These colors are preserved in SVG, PNG, and VectorDrawable exports. Paths and regions without a custom color inherit Icon Color, which you can edit again after resetting their custom colors.
@@ -62,7 +62,7 @@ Find documentation and live examples for colors, typography, iconography, compon
 
 ## Navigation
 
-Every page except the home page gets a sticky top bar from `BaseLayout`: back link, page header, search, and a menu. To configure the shared header, pass `barTitle` and any optional props you need (`backHref`, `backLabel`, or `barWidth`). The bar is sized to the page's content measure so it and the column below share both edges. The home page renders a floating search button instead. Search (<kbd>/</kbd> or <kbd>⌘K</kbd>) indexes the tools, projects, pages, and design sections straight from the existing registries, so it stays current with no separate index to maintain.
+Every page except the home page gets a sticky top bar from `BaseLayout`: back link, page header, search, and a menu. To configure the shared header, pass `barTitle` and any optional props you need (`backHref`, `backLabel`, or `barWidth`). The top bar and page content have independent widths. The bar is 900px on standard pages, while the tools and projects listings and most tool pages use a 680px content column. The home page renders a floating search button instead. Search (<kbd>/</kbd> or <kbd>⌘K</kbd>) indexes the tools, projects, pages, and design sections straight from the existing registries, so it stays current with no separate index to maintain.
 
 The shared footer includes a TOP button on every page. It scrolls to the beginning of the page, using an immediate scroll when reduced motion is requested.
 

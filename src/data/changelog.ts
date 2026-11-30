@@ -12,6 +12,13 @@ export interface ChangelogEntry {
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-11-30',
+    title: 'Adjust picker colors with the keyboard',
+    description:
+      'Use the arrow keys on the hue, saturation, and brightness sliders in shared color pickers. Press Escape to close the picker and return to its swatch.',
+    tool: { name: 'Tools', href: '/tools/' },
+  },
+  {
     date: '2026-11-29',
     title: 'Reopen SVGs in Icon Maker',
     description:
