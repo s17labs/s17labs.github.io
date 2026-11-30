@@ -8,20 +8,20 @@ This document is the canonical policy text. It is mirrored on
 
 ## Your data stays yours
 
-Everything you type, paste, or drop into s17 Labs Tools is processed
-locally in your browser and never uploaded anywhere. Close the tab and
-it's gone — nothing is stored on a server because there is no server.
+Files, text, and tool output are processed in your browser. The tools
+do not upload your files or outputs. When Icon Maker needs emoji artwork,
+the selected glyph can determine which asset it requests.
 
 ## Network requests
 
-The pages themselves make zero requests of their own: no analytics
-beacons, no cookies, no fingerprinting. Two exceptions, both visible
-and in your control:
+The site uses no analytics, tracking cookies, or fingerprinting.
+GitHub Pages hosts the site. Icon Maker uses jsDelivr for emoji artwork
+outside the bundled set.
 
 | When | What leaves your device |
 |---|---|
-| Icon Maker emoji | Fetching a Noto/Twemoji glyph requests that one SVG file from the jsDelivr CDN. Nothing else is sent. |
 | Hosting | GitHub Pages serves these static files and, like any host, may keep routine anonymized server logs. |
+| Icon Maker emoji | Bundled glyphs load from the site. For an unbundled Noto or Twemoji glyph, Icon Maker requests the SVG from jsDelivr. The request URL identifies the selected glyph. |
 
 ## Questions
 
