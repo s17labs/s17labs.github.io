@@ -1,11 +1,13 @@
 ---
 import ToolLayout from '../../components/ToolLayout.astro';
 import Icon from '../../components/Icon.astro';
+import { MAX_EXPORT_DIMENSION, MAX_EXPORT_PIXELS } from '../../scripts/tools/lib';
 
 const title = 'SVG to PNG | s17 Labs Tools';
 const description =
   'Convert vector graphics to high-quality transparent PNGs locally in your browser.';
 const tagline = 'Convert SVG vectors to transparent PNG files locally — batch supported, nothing leaves your browser.';
+const maxMP = (MAX_EXPORT_PIXELS / 1_000_000).toFixed(1);
 ---
 
 <ToolLayout title={title} description={description} heading="SVG to PNG" tagline={tagline}>
@@ -45,8 +47,12 @@ const tagline = 'Convert SVG vectors to transparent PNG files locally — batch 
     <h2 class="panel-title">Output Size</h2>
     <div class="field">
       <label for="input-w">Width (px) — height scales automatically</label>
-      <input type="number" id="input-w" value="512" min="1" max="8000" />
-      <span class="field-note">Height is calculated automatically to preserve the SVG's aspect ratio.</span>
+      <input type="number" id="input-w" value="512" min="16" max={MAX_EXPORT_DIMENSION} aria-describedby="size-limit-note size-error" />
+      <span class="field-note" id="size-limit-note">
+        Height is calculated automatically to preserve the SVG's aspect ratio. Up to {MAX_EXPORT_DIMENSION} px per
+        side and {maxMP} MP per PNG.
+      </span>
+      <div class="status-msg error" id="size-error" role="alert" aria-atomic="true"></div>
       <div class="scale-row" role="group" aria-label="Width presets">
         <button type="button" class="choice-btn" aria-pressed="false">64</button>
         <button type="button" class="choice-btn" aria-pressed="false">128</button>
