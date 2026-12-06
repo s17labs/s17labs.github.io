@@ -100,6 +100,47 @@ export function formatKB(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
+// ── Raster export limits ───────────────────────────────────────────────────
+/** Longest side a raster export may have. Past this, phones run out of canvas
+    memory long before the browser's own (much higher) hard cap. */
+export const MAX_EXPORT_DIMENSION = 8000;
+
+/** Total pixel budget for one raster export — 8K UHD (7680 × 4320). */
+export const MAX_EXPORT_PIXELS = 33_177_600;
+
+/** Format a pixel count as megapixels: 33177600 → "33.2 MP". */
+export function formatMP(pixels: number): string {
+  return `${(pixels / 1_000_000).toFixed(1)} MP`;
+}
+
+/** Thrown when a raster export would exceed the shared size limits. */
+export class ExportLimitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ExportLimitError';
+  }
+}
+
+/** A user-facing reason an export at `width × height` is too large, or null
+    when it fits. Shared by Image Resizer and SVG to PNG so both tools use the
+    same limits and the same wording. */
+export function exportSizeError(width: number, height: number): string | null {
+  const w = Math.round(width);
+  const h = Math.round(height);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) {
+    return 'Export size must be at least 1 × 1 px.';
+  }
+  const size = `${w} × ${h} px`;
+  if (w > MAX_EXPORT_DIMENSION || h > MAX_EXPORT_DIMENSION) {
+    return `Export is too large: ${size} exceeds the ${MAX_EXPORT_DIMENSION} px limit on each side.`;
+  }
+  const pixels = w * h;
+  if (pixels > MAX_EXPORT_PIXELS) {
+    return `Export is too large: ${size} is ${formatMP(pixels)}, over the ${formatMP(MAX_EXPORT_PIXELS)} limit. Reduce the width or height.`;
+  }
+  return null;
+}
+
 /** Split `archive.tar.gz` → `{ base: 'archive.tar', ext: 'gz' }`.
     Extensionless names (and dotfiles) yield `ext: ''` instead of
     mistaking the whole name for an extension. */
@@ -286,6 +327,12 @@ export function rasterizeSvg(svgText: string, targetW: number): Promise<Rasteriz
       const ratio = probe.naturalHeight / probe.naturalWidth;
       const outW = targetW;
       const outH = Math.max(1, Math.round(outW * ratio));
+      const tooLarge = exportSizeError(outW, outH);
+      if (tooLarge) {
+        URL.revokeObjectURL(url);
+        reject(new ExportLimitError(tooLarge));
+        return;
+      }
       URL.revokeObjectURL(url);
       svgTextToPngBlob(svgText, outW, outH).then(
         (blob) => resolve({ blob, width: outW, height: outH }),
