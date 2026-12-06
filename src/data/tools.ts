@@ -74,6 +74,14 @@ export const TOOLS: Tool[] = [
     tags: ['generator', 'dev'],
     icon: 'qrcode',
   },
+  {
+    name: 'Video Toolkit',
+    slug: 'video-toolkit',
+    description:
+      'A local video workbench: count a video’s frames, convert video to GIF, build numbered frame sheets from every frame or every Nth frame, and capture single frames.',
+    tags: ['video', 'gif', 'images'],
+    icon: 'film',
+  },
 ];
 
 /** Tools that share the most tags with `slug`, in registry order for ties.

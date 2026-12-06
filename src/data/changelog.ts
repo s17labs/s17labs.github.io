@@ -12,6 +12,13 @@ export interface ChangelogEntry {
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-06',
+    title: 'Video Toolkit',
+    description:
+      'A new suite of local video tools: count a video’s frames exactly by playing it once, convert MP4 and other browser-playable video to animated GIFs (trim, frame rate, width, colors, speed, loop count, and a pausable preview), export frame sheets from evenly spaced frames, every frame, or every Nth frame — with a live preview of how many frames land on each sheet, one image per 25 frames, named in order — grab a full-resolution frame at the playhead, and inspect resolution, duration, average frame rate, and file size.',
+    tool: { name: 'Video Toolkit', href: '/tools/video-toolkit/' },
+  },
+  {
     date: '2026-11-30',
     title: 'Adjust picker colors with the keyboard',
     description:
