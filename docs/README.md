@@ -153,11 +153,11 @@ and `zip-export.ts`). Keep it free of Node-only APIs.
   artwork, text, or Noto/Twemoji. Recolor individual paths and merged regions
   in uploaded SVGs and add solid or gradient backgrounds. Export SVG, PNG, or
   a full Android launcher package (XMLs, mipmaps, Material You).
-- **Image Resizer.** Resize batches of images with optional aspect ratio locking.
+- **Image Resizer.** Resize batches of images with optional aspect ratio locking. Outputs are capped at 8000 px per side and 33.2 MP per image, with a clear error when a target is too large.
 - **Image Compressor.** Compress or convert batches of images to JPEG, PNG, or WebP with a quality slider, before/after sizes and percentage saved, and single or ZIP downloads. In "Original" mode it keeps the source when a re-encode would be larger.
 - **Palette & Gradient Studio.** Extract a palette from an image, build gradients, and export CSS variables, PNG, or SVG.
 - **Favicon Generator.** Generate a favicon, PNG icons, an Apple touch icon, a web app manifest, and HTML tags from one SVG or PNG.
-- **SVG to PNG.** Convert vector graphics to transparent PNGs.
+- **SVG to PNG.** Convert vector graphics to transparent PNGs. Outputs are capped at 8000 px per side and 33.2 MP per image, with a clear error when an SVG's scaled height is too large.
 - **Case Converter.** Convert strings between programming and writing case conventions.
 - **QR Generator.** Generate QR codes with custom colors and sizes, then export as PNG or SVG.
 

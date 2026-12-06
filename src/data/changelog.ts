@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-06',
+    title: 'Export size limits in Image Resizer and SVG to PNG',
+    description:
+      'Both tools now cap exports at 8000 px per side and 33.2 MP per image (8K UHD). An oversized target shows a clear error under the size fields instead of silently clamping the dimensions or allocating a canvas that exhausts memory.',
+  },
+  {
+    date: '2026-12-06',
     title: 'Video Toolkit',
     description:
       'A new suite of local video tools: count a video’s frames exactly by playing it once, convert MP4 and other browser-playable video to animated GIFs (trim, frame rate, width, colors, speed, loop count, and a pausable preview), export frame sheets from evenly spaced frames, every frame, or every Nth frame — with a live preview of how many frames land on each sheet, one image per 25 frames, named in order — grab a full-resolution frame at the playhead, and inspect resolution, duration, average frame rate, and file size.',
