@@ -1,0 +1,879 @@
+---
+import ToolLayout from '../../components/ToolLayout.astro';
+import Icon from '../../components/Icon.astro';
+
+const title = 'Video Toolkit | s17 Labs Tools';
+const description =
+  'A local video workbench: convert video to GIF, build frame sheets, capture frames, inspect video details, and more — all in your browser.';
+const tagline =
+  'MP4 to GIF, frame sheets, frame grabs, and video details — a small kit of video tools that never leaves your device.';
+---
+
+<ToolLayout title={title} description={description} heading="Video Toolkit" tagline={tagline} maxWidth={760}>
+  <!-- 1 · Upload -->
+  <div class="panel">
+    <h2 class="panel-title">1 · Load a video</h2>
+    <div
+      class="drop-zone"
+      id="drop-zone"
+      tabindex="0"
+      role="button"
+      aria-label="Upload a video — drag and drop, or activate to open the file picker"
+      aria-describedby="dz-hint"
+    >
+      <div class="dz-empty" id="dz-empty">
+        <Icon name="film" size={29} />
+        <p>Drag & drop a video here, or click to select</p>
+        <span id="dz-hint">MP4, WebM, MOV &mdash; whatever your browser can play. Nothing leaves your device.</span>
+      </div>
+      <div class="dz-filled" id="dz-filled">
+        <div class="dz-video-file">
+          <span class="dz-video-icon"><Icon name="film" size={22} /></span>
+          <span class="dz-video-name" id="dz-file-name"></span>
+        </div>
+        <div class="dz-filled-meta">
+          <span id="dz-meta" role="status" aria-live="polite"></span>
+          <button type="button" class="dz-change" id="dz-change-btn">
+            <Icon name="plus" />Choose another
+          </button>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="file-input" accept="video/*,.mp4,.m4v,.mov,.webm,.mkv,.avi,.ogv" tabindex="-1" />
+    <p class="status-msg error" id="upload-error" role="alert" aria-atomic="true"></p>
+  </div>
+
+  <!-- 2 · Video details -->
+  <div class="panel" id="video-panel" hidden>
+    <h2 class="panel-title">2 · Video details & trim</h2>
+    <video class="video-preview" id="video-preview" controls playsinline preload="metadata"></video>
+
+    <dl class="info-grid" aria-label="Video details">
+      <div class="info-item"><dt>Format</dt><dd id="info-format">&mdash;</dd></div>
+      <div class="info-item"><dt>Resolution</dt><dd id="info-resolution">&mdash;</dd></div>
+      <div class="info-item"><dt>Aspect ratio</dt><dd id="info-aspect">&mdash;</dd></div>
+      <div class="info-item"><dt>Duration</dt><dd id="info-duration">&mdash;</dd></div>
+      <div class="info-item"><dt>Avg. frame rate</dt><dd id="info-fps">&mdash;</dd></div>
+      <div class="info-item"><dt>Total frames</dt><dd id="info-frames">&mdash;</dd></div>
+      <div class="info-item"><dt>File size</dt><dd id="info-size">&mdash;</dd></div>
+    </dl>
+
+    <div class="scan-row">
+      <button type="button" class="btn-sm" id="scan-frames-btn">
+        <Icon name="film" />Count every frame
+      </button>
+      <span class="field-note" id="scan-frames-status" role="status" aria-live="polite">
+        Plays the clip once, muted, and counts the frames the browser actually shows.
+      </span>
+    </div>
+
+    <div class="field">
+      <span class="field-label" id="trim-label">Trim range</span>
+      <div class="trim-row" role="group" aria-labelledby="trim-label">
+        <div class="trim-cell">
+          <label for="trim-start">Start (s)</label>
+          <div class="trim-input-row">
+            <input type="number" id="trim-start" min="0" step="0.1" value="0" inputmode="decimal" />
+            <button type="button" class="btn-sm" id="trim-start-btn">Set to playhead</button>
+          </div>
+        </div>
+        <div class="trim-cell">
+          <label for="trim-end">End (s)</label>
+          <div class="trim-input-row">
+            <input type="number" id="trim-end" min="0" step="0.1" value="0" inputmode="decimal" />
+            <button type="button" class="btn-sm" id="trim-end-btn">Set to playhead</button>
+          </div>
+        </div>
+      </div>
+      <span class="field-note" id="trim-summary">Clip: 0:00 – 0:00 (0.0s)</span>
+    </div>
+  </div>
+
+  <!-- 3 · GIF maker -->
+  <div class="panel" id="gif-panel" hidden>
+    <h2 class="panel-title">3 · GIF maker</h2>
+    <div class="field">
+      <span class="field-label" id="gif-width-label">Width</span>
+      <div class="format-row" id="gif-width-row" role="group" aria-labelledby="gif-width-label">
+        <button type="button" class="choice-btn" data-width="640" aria-pressed="false">640px</button>
+        <button type="button" class="choice-btn active" data-width="480" aria-pressed="true">480px</button>
+        <button type="button" class="choice-btn" data-width="320" aria-pressed="false">320px</button>
+        <button type="button" class="choice-btn" data-width="240" aria-pressed="false">240px</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="quality-head">
+        <label for="gif-fps">Frame rate</label>
+        <span id="gif-fps-value" aria-hidden="true">12 fps</span>
+      </div>
+      <input type="range" id="gif-fps" min="1" max="30" step="1" value="12" aria-describedby="gif-estimate" />
+    </div>
+    <div class="field">
+      <div class="quality-head">
+        <label for="gif-colors">Max colors</label>
+        <span id="gif-colors-value" aria-hidden="true">128</span>
+      </div>
+      <input type="range" id="gif-colors" min="16" max="256" step="8" value="128" aria-describedby="gif-colors-note" />
+      <span class="field-note" id="gif-colors-note">Fewer colors means a smaller file. 128 is a good balance for most clips.</span>
+    </div>
+    <div class="field">
+      <div class="quality-head">
+        <label for="gif-speed">Playback speed</label>
+        <span id="gif-speed-value" aria-hidden="true">1×</span>
+      </div>
+      <input type="range" id="gif-speed" min="0.25" max="4" step="0.25" value="1" aria-describedby="gif-speed-note" />
+      <span class="field-note" id="gif-speed-note">Slow it down for a different look, or speed it up to shorten the clip.</span>
+    </div>
+    <div class="field">
+      <span class="field-label" id="gif-loop-label">Loop</span>
+      <div class="format-row" id="gif-loop-row" role="group" aria-labelledby="gif-loop-label">
+        <button type="button" class="choice-btn active" data-loop="forever" aria-pressed="true">Forever</button>
+        <button type="button" class="choice-btn" data-loop="once" aria-pressed="false">Once</button>
+        <button type="button" class="choice-btn" data-loop="2" aria-pressed="false">2×</button>
+        <button type="button" class="choice-btn" data-loop="3" aria-pressed="false">3×</button>
+        <button type="button" class="choice-btn" data-loop="5" aria-pressed="false">5×</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field-label" id="gif-palette-label">Palette</span>
+      <div class="format-row" id="gif-palette-row" role="group" aria-labelledby="gif-palette-label">
+        <button type="button" class="choice-btn" data-palette="per-frame" aria-pressed="false">Per frame (best colors)</button>
+        <button type="button" class="choice-btn active" data-palette="shared" aria-pressed="true">Shared (faster)</button>
+      </div>
+      <span class="field-note" id="gif-palette-note">Shared builds one palette from sampled frames — faster export and a smaller file. Per frame re-colors every frame for the best color accuracy.</span>
+    </div>
+    <p class="field-note" id="gif-estimate">—</p>
+    <button type="button" class="btn" id="gif-btn">
+      <Icon name="wand-magic-sparkles" />Make GIF
+    </button>
+    <div class="zip-progress-wrap" id="gif-progress-wrap">
+      <div
+        class="zip-progress-track"
+        role="progressbar"
+        aria-label="Building GIF"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div class="zip-progress-fill" id="gif-progress-fill"></div>
+      </div>
+      <div class="zip-progress-label" id="gif-progress-label" role="status" aria-live="polite">Working…</div>
+    </div>
+    <div class="output-result" id="gif-result" hidden>
+      <div class="preview-wrap" id="gif-preview-wrap">
+        <canvas class="output-preview gif-preview" id="gif-canvas"></canvas>
+        <img class="output-preview gif-preview" id="gif-preview-img" alt="Generated GIF preview" hidden />
+      </div>
+      <div class="preview-controls" id="gif-preview-controls">
+        <button type="button" class="btn-sm" id="gif-preview-play"><Icon name="pause" />Pause</button>
+        <label class="check-row" for="gif-preview-loop">
+          <input type="checkbox" id="gif-preview-loop" checked />
+          <span>Loop preview</span>
+        </label>
+        <label class="check-row" for="gif-preview-hide">
+          <input type="checkbox" id="gif-preview-hide" />
+          <span>Hide preview</span>
+        </label>
+      </div>
+      <p class="output-meta" id="gif-preview-info"></p>
+      <p class="output-meta" id="gif-meta"></p>
+      <button type="button" class="btn ready" id="gif-download-btn">
+        <Icon name="download" />Download GIF
+      </button>
+    </div>
+  </div>
+
+  <!-- 4 · Frame sheet -->
+  <div class="panel" id="sheet-panel" hidden>
+    <h2 class="panel-title">4 · Frame sheet maker</h2>
+    <p class="field-note sheet-intro">
+      One image with every sampled frame — timestamped and labelled. Ideal for sharing a whole clip
+      with an agent or teammate without sending a video file. More than 25 frames are split into
+      numbered sheets.
+    </p>
+    <div class="field">
+      <span class="field-label" id="sheet-sampling-label">Sampling</span>
+      <div class="format-row" id="sheet-sampling-row" role="group" aria-labelledby="sheet-sampling-label">
+        <button type="button" class="choice-btn active" data-sampling="even" aria-pressed="true">Evenly spaced</button>
+        <button type="button" class="choice-btn" data-sampling="all" aria-pressed="false">Every frame</button>
+        <button type="button" class="choice-btn" data-sampling="stride" aria-pressed="false">Every Nth frame</button>
+      </div>
+      <div class="stride-row" id="sheet-stride-field" hidden>
+        <label for="sheet-stride">Keep every</label>
+        <input
+          type="number"
+          id="sheet-stride"
+          min="2"
+          max="1000"
+          step="1"
+          value="2"
+          inputmode="numeric"
+          aria-describedby="sheet-stride-note"
+        />
+        <span class="stride-unit">frames</span>
+        <span class="field-note" id="sheet-stride-note">2 = every other frame, 3 = every third frame…</span>
+      </div>
+      <span class="field-note" id="sheet-sampling-note">
+        Evenly spaced picks the frame count you choose, spread across the trimmed clip.
+      </span>
+    </div>
+    <div class="field" id="sheet-count-field">
+      <label class="field-label" for="sheet-count">Frames</label>
+      <div class="count-row">
+        <input type="number" id="sheet-count" min="2" max="200" step="1" value="12" inputmode="numeric" />
+        <div class="format-row" id="sheet-count-presets" role="group" aria-label="Frame count presets">
+          <button type="button" class="choice-btn" data-count="6" aria-pressed="false">6</button>
+          <button type="button" class="choice-btn" data-count="12" aria-pressed="true">12</button>
+          <button type="button" class="choice-btn" data-count="25" aria-pressed="false">25</button>
+          <button type="button" class="choice-btn" data-count="50" aria-pressed="false">50</button>
+          <button type="button" class="choice-btn" data-count="100" aria-pressed="false">100</button>
+          <button type="button" class="choice-btn" data-count="200" aria-pressed="false">200</button>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field-label" id="sheet-layout-label">Layout</span>
+      <div class="format-row" id="sheet-layout-row" role="group" aria-labelledby="sheet-layout-label">
+        <button type="button" class="choice-btn active" data-layout="grid" aria-pressed="true">Auto grid</button>
+        <button type="button" class="choice-btn" data-layout="strip" aria-pressed="false">Strip (one row)</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="quality-head">
+        <label for="sheet-cell">Cell width</label>
+        <span id="sheet-cell-value" aria-hidden="true">240px</span>
+      </div>
+      <input type="range" id="sheet-cell" min="120" max="400" step="20" value="240" />
+    </div>
+    <div class="field">
+      <label class="check-row" for="sheet-timestamps">
+        <input type="checkbox" id="sheet-timestamps" checked />
+        <span>Label each frame with its timecode <code>#3 · 0:03.2</code></span>
+      </label>
+      <label class="check-row" for="sheet-header">
+        <input type="checkbox" id="sheet-header" checked />
+        <span>Header strip with file name, resolution, duration, fps, and sheet order</span>
+      </label>
+    </div>
+    <div class="field">
+      <span class="field-label" id="sheet-format-label">Format</span>
+      <div class="format-row" id="sheet-format-row" role="group" aria-labelledby="sheet-format-label">
+        <button type="button" class="choice-btn active" data-format="png" aria-pressed="true">PNG</button>
+        <button type="button" class="choice-btn" data-format="jpeg" aria-pressed="false">JPEG</button>
+      </div>
+      <div class="field" id="sheet-quality-field" hidden>
+        <div class="quality-head">
+          <label for="sheet-quality">JPEG quality</label>
+          <span id="sheet-quality-value" aria-hidden="true">90%</span>
+        </div>
+        <input type="range" id="sheet-quality" min="50" max="100" step="5" value="90" />
+      </div>
+    </div>
+    <p class="sr-only" id="sheet-plan-summary" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div class="sheet-plan" id="sheet-plan"></div>
+    <button type="button" class="btn" id="sheet-btn">
+      <Icon name="layer-group" />Make frame sheet
+    </button>
+    <div class="zip-progress-wrap" id="sheet-progress-wrap">
+      <div
+        class="zip-progress-track"
+        role="progressbar"
+        aria-label="Rendering frame sheets"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div class="zip-progress-fill" id="sheet-progress-fill"></div>
+      </div>
+      <div class="zip-progress-label" id="sheet-progress-label" role="status" aria-live="polite">Working…</div>
+    </div>
+    <div class="output-result" id="sheet-result" hidden>
+      <div class="sheet-list" id="sheet-list"></div>
+      <button type="button" class="btn ready" id="sheet-download-all-btn" disabled>
+        <span id="sheet-download-all-icon"><Icon name="download" /></span>
+        <span id="sheet-download-all-label">Download all</span>
+      </button>
+      <div class="zip-progress-wrap" id="sheet-zip-progress-wrap">
+        <div
+          class="zip-progress-track"
+          role="progressbar"
+          aria-label="Packing ZIP"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div class="zip-progress-fill" id="sheet-zip-progress-fill"></div>
+        </div>
+        <div class="zip-progress-label" id="sheet-zip-progress-label" role="status" aria-live="polite">Packing…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 · Frame grabber -->
+  <div class="panel" id="grab-panel" hidden>
+    <h2 class="panel-title">5 · Frame grabber</h2>
+    <p class="field-note grab-intro">
+      Grab the exact frame under the playhead at full resolution — handy for a single screenshot of a
+      clip.
+    </p>
+    <div class="snapshot-actions">
+      <button type="button" class="btn-sm" id="snapshot-btn">
+        <Icon name="camera" />Capture frame at playhead
+      </button>
+      <button type="button" class="btn-sm" id="snapshot-copy-btn" disabled>
+        <Icon name="copy" />Copy to clipboard
+      </button>
+    </div>
+    <div class="snapshot-result" id="snapshot-result" hidden>
+      <img id="snapshot-img" alt="Captured video frame" />
+      <div class="snapshot-meta">
+        <span id="snapshot-meta"></span>
+        <button type="button" class="btn-sm" id="snapshot-download-btn">
+          <Icon name="download" />Download PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import '../../scripts/tools/video-toolkit';
+  </script>
+</ToolLayout>
+
+<style>
+  .panel[hidden] {
+    display: none;
+  }
+
+  .field[hidden] {
+    display: none;
+  }
+
+  /* The .field gap already spaces a label from its control — an extra
+     margin here would double it up. */
+  .field-label {
+    display: inline-block;
+    font-size: 0.74rem;
+    color: var(--secondary-text);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+  }
+
+  .quality-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .quality-head label {
+    font-size: 0.82rem;
+    color: var(--primary-text);
+  }
+
+  .quality-head span {
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    color: var(--accent);
+  }
+
+  /* The estimate sits between the last field and the button — keep the
+     field rhythm on both sides of it. */
+  #gif-estimate {
+    margin: 0 0 0.9rem;
+  }
+
+  .format-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .format-row .choice-btn {
+    font-size: 0.78rem;
+    padding: 0.5rem 0.9rem;
+  }
+
+  /* Video preview */
+  .video-preview {
+    display: block;
+    width: 100%;
+    max-height: 320px;
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 1rem;
+  }
+
+  /* Info grid */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.6rem;
+    margin: 0 0 1.1rem;
+  }
+
+  .info-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.55rem 0.7rem;
+    min-width: 0;
+  }
+
+  .info-item dt {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--secondary-text);
+    margin-bottom: 0.2rem;
+  }
+
+  .info-item dd {
+    margin: 0;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: var(--primary-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Filled drop-zone: single file chip instead of an image grid */
+  .dz-video-file {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .dz-video-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .dz-video-name {
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: var(--primary-text);
+    max-width: 320px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Trim row */
+  .trim-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+
+  .trim-cell label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--secondary-text);
+    margin-bottom: 0.35rem;
+  }
+
+  .trim-input-row {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .trim-input-row input[type='number'] {
+    width: 100%;
+    min-width: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--primary-text);
+    padding: 0.5rem 0.6rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+  }
+
+  .trim-input-row input[type='number']:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+  }
+
+  .trim-input-row .btn-sm {
+    white-space: nowrap;
+  }
+
+  /* Checkbox rows — sentence case, the shared label style is shouty here */
+  .check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--primary-text);
+    text-transform: none;
+    letter-spacing: normal;
+    cursor: pointer;
+    padding: 0.25rem 0;
+  }
+
+  .check-row input[type='checkbox'] {
+    accent-color: var(--accent);
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.1rem;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .check-row code {
+    font-size: 0.72rem;
+    color: var(--secondary-text);
+  }
+
+  /* Frame count row */
+  .scan-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .scan-row .field-note {
+    margin: 0;
+    flex: 1 1 16rem;
+  }
+
+  /* Stride row */
+  .stride-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .stride-row[hidden] {
+    display: none;
+  }
+
+  .stride-row label {
+    font-size: 0.82rem;
+    color: var(--primary-text);
+  }
+
+  .stride-row input[type='number'] {
+    width: 5rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--primary-text);
+    padding: 0.45rem 0.6rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+  }
+
+  .stride-row input[type='number']:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+  }
+
+  .stride-unit {
+    font-size: 0.82rem;
+    color: var(--secondary-text);
+  }
+
+  .stride-row .field-note {
+    margin: 0;
+    flex: 1 1 12rem;
+  }
+
+  /* Sheet plan preview — built in JS, so it needs :global */
+  .sheet-plan {
+    margin: 0 0 0.9rem;
+  }
+
+  :global(.sheet-plan-head) {
+    font-family: 'Courier New', monospace;
+    font-size: 0.74rem;
+    color: var(--secondary-text);
+    margin-bottom: 0.4rem;
+  }
+
+  :global(.sheet-plan-head strong) {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  :global(.sheet-plan-note) {
+    margin: 0 0 0.45rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.7rem;
+    color: var(--secondary-text);
+    opacity: 0.85;
+  }
+
+  :global(.sheet-plan-list) {
+    display: grid;
+    gap: 0.3rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  :global(.sheet-plan-row) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.8rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 0.4rem 0.6rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.72rem;
+    color: var(--secondary-text);
+  }
+
+  :global(.sheet-plan-row b) {
+    color: var(--primary-text);
+    font-weight: 600;
+  }
+
+  :global(.sheet-plan-row span + span) {
+    position: relative;
+  }
+
+  :global(.sheet-plan-row span + span::before) {
+    content: '·';
+    position: absolute;
+    left: -0.5rem;
+    color: var(--secondary-text);
+    opacity: 0.55;
+  }
+
+  :global(.sheet-plan-warn) {
+    margin: 0.4rem 0 0;
+    font-family: 'Courier New', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+  }
+
+  /* Frame count row */
+  .count-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .count-row input[type='number'] {
+    width: 5.5rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--primary-text);
+    padding: 0.5rem 0.6rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+  }
+
+  .count-row input[type='number']:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+  }
+
+  /* Frame grabber */
+  /* Intro paragraphs sit between the panel title and the first control —
+     the same rhythm in every panel. */
+  .sheet-intro,
+  .grab-intro {
+    margin: 0 0 0.9rem;
+  }
+
+  /* `.btn-sm` sets display:inline-flex, which beats the UA rule for the
+     hidden attribute — the preview toggle needs its own override. */
+  .btn-sm[hidden] {
+    display: none;
+  }
+
+  .snapshot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .snapshot-result {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    margin-top: 0.7rem;
+  }
+
+  .snapshot-result[hidden] {
+    display: none;
+  }
+
+  .snapshot-result img {
+    max-width: 180px;
+    max-height: 140px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    object-fit: contain;
+    background: #000;
+  }
+
+  .snapshot-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: flex-start;
+    font-family: 'Courier New', monospace;
+    font-size: 0.72rem;
+    color: var(--secondary-text);
+  }
+
+  /* Results */
+  .output-result {
+    margin-top: 0.9rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.9rem;
+  }
+
+  .preview-wrap {
+    display: flex;
+    justify-content: center;
+  }
+
+  /* `hidden` must beat the display:flex above or the toggle does nothing. */
+  .preview-wrap[hidden] {
+    display: none;
+  }
+
+  .output-preview {
+    display: block;
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #000;
+  }
+
+  .gif-preview {
+    max-height: 320px;
+  }
+
+  .gif-preview[hidden] {
+    display: none;
+  }
+
+  .preview-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.6rem;
+  }
+
+  .preview-controls .check-row {
+    font-size: 0.76rem;
+    color: var(--secondary-text);
+  }
+
+  .output-meta {
+    font-family: 'Courier New', monospace;
+    font-size: 0.74rem;
+    color: var(--secondary-text);
+    margin: 0.55rem 0 0.75rem;
+  }
+
+  /* Frame sheet results — the cards are built in JS, so they need :global */
+  .sheet-list {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 0.8rem;
+  }
+
+  :global(.sheet-item) {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 0.7rem;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.55rem;
+  }
+
+  :global(.sheet-item img) {
+    width: 140px;
+    height: 90px;
+    object-fit: contain;
+    object-position: center;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #121216;
+  }
+
+  :global(.sheet-item-info) {
+    min-width: 0;
+  }
+
+  :global(.sheet-item-name) {
+    font-family: 'Courier New', monospace;
+    font-size: 0.76rem;
+    color: var(--primary-text);
+    word-break: break-all;
+  }
+
+  :global(.sheet-item-meta) {
+    font-family: 'Courier New', monospace;
+    font-size: 0.7rem;
+    color: var(--secondary-text);
+    margin: 0.2rem 0 0.45rem;
+  }
+
+  :global(.sheet-item-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  @media (max-width: 580px) {
+    .trim-row {
+      grid-template-columns: 1fr;
+    }
+
+    .info-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .snapshot-result {
+      flex-direction: column;
+    }
+
+    .stride-row .field-note,
+    .scan-row .field-note {
+      flex-basis: 100%;
+    }
+
+    .count-row {
+      align-items: flex-start;
+    }
+
+    .count-row input[type='number'] {
+      width: 4.5rem;
+    }
+
+    .preview-controls {
+      gap: 0.5rem;
+    }
+
+    :global(.sheet-item) {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

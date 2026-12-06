@@ -47,6 +47,7 @@ All tools process your data in the browser. In supported browsers, you can insta
 - **[SVG to PNG](https://s17labs.github.io/tools/svg-to-png/).** Convert SVG artwork to transparent PNGs.
 - **[Case Converter](https://s17labs.github.io/tools/case-converter/).** Convert text between writing and programming case conventions.
 - **[QR Generator](https://s17labs.github.io/tools/qr-generator/).** Generate QR codes from text or URLs, customize colors and size, and export PNG or SVG.
+- **[Video Toolkit](https://s17labs.github.io/tools/video-toolkit/).** A local workbench for video files: count a video’s frames exactly by playing it once, convert MP4 and other browser-playable video to animated GIFs (trim, frame rate, width, colors, playback speed, loop count, and a preview you can pause, loop, or hide), and export frame sheets from evenly spaced frames, **every frame**, or **every Nth frame** (stride 2, 3, or any number you pick). A live plan shows how many frames land on each sheet before anything is exported — one image per 25 frames, named in order so the sequence is obvious, downloadable individually or as a ZIP. Also grabs a full-resolution frame at the playhead and copies any result to the clipboard. Shows resolution, aspect ratio, duration, average frame rate, and total frame count; everything runs in the browser.
 
 ### Adding a new tool
 
