@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   appendDedupeFiles,
+  exportSizeError,
   formatKB,
+  formatMP,
+  MAX_EXPORT_DIMENSION,
   normalizeHex,
   splitFileName,
 } from '../src/scripts/tools/lib.ts';
@@ -37,6 +40,32 @@ test('formatKB renders bytes as KB with one decimal place', () => {
   assert.equal(formatKB(512), '0.5 KB');
   assert.equal(formatKB(1024), '1.0 KB');
   assert.equal(formatKB(1536), '1.5 KB');
+});
+
+test('formatMP renders megapixels with one decimal place', () => {
+  assert.equal(formatMP(1_000_000), '1.0 MP');
+  assert.equal(formatMP(33_177_600), '33.2 MP');
+});
+
+test('exportSizeError allows exports inside the shared limits', () => {
+  assert.equal(exportSizeError(1920, 1080), null);
+  assert.equal(exportSizeError(MAX_EXPORT_DIMENSION, 4000), null);
+});
+
+test('exportSizeError rejects a side over the dimension limit', () => {
+  const msg = exportSizeError(MAX_EXPORT_DIMENSION + 1, 100);
+  assert.match(msg ?? '', /exceeds the 8000 px limit on each side/);
+});
+
+test('exportSizeError rejects a total over the pixel budget', () => {
+  const msg = exportSizeError(8000, 6000);
+  assert.match(msg ?? '', /48\.0 MP/);
+  assert.match(msg ?? '', /33\.2 MP limit/);
+});
+
+test('exportSizeError rejects invalid sizes', () => {
+  assert.match(exportSizeError(0, 100) ?? '', /at least 1 × 1 px/);
+  assert.match(exportSizeError(Number.NaN, 100) ?? '', /at least 1 × 1 px/);
 });
 
 test('appendDedupeFiles ignores empty incoming lists', () => {

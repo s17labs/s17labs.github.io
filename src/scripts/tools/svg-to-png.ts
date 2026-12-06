@@ -3,9 +3,11 @@ import {
   announce,
   appendDedupeFiles,
   downloadBlob,
+  ExportLimitError,
   formatKB,
   makePlaceholderItem,
   makeResultItem,
+  MAX_EXPORT_DIMENSION,
   rasterizeSvg,
   readFileAsText,
   renderUploadGrid,
@@ -33,6 +35,7 @@ const dzCountLbl = document.getElementById('dz-count-label')!;
 const dzChangeBtn = document.getElementById('dz-change-btn')!;
 const inputW = document.getElementById('input-w') as HTMLInputElement;
 inputW.value = String(saved.width);
+const sizeErrorEl = document.getElementById('size-error')!;
 const convertBtn = document.getElementById('convert-btn') as HTMLButtonElement;
 const resultsPanel = document.getElementById('results-panel')!;
 const resultsList = document.getElementById('results-list')!;
@@ -144,16 +147,46 @@ for (const b of document.querySelectorAll<HTMLElement>('.choice-btn')) {
   b.addEventListener('click', () => setW(Number(b.textContent)));
 }
 
-inputW.addEventListener('input', () =>
+inputW.addEventListener('input', () => {
   document.querySelectorAll<HTMLElement>('.choice-btn').forEach((b) => {
     b.classList.remove('active');
     b.setAttribute('aria-pressed', 'false');
-  }),
-);
+  });
+  refreshWidthError();
+});
+
+// ── Width limits ───────────────────────────────────────────────────────────
+function showSizeError(msg: string | null): void {
+  sizeErrorEl.textContent = msg ?? '';
+  sizeErrorEl.classList.toggle('visible', Boolean(msg));
+}
+
+/** Width as entered (falling back to 512 for empty input). */
+function targetWidth(): number {
+  return Math.round(Number(inputW.value) || 512);
+}
+
+function widthProblem(): string | null {
+  const w = targetWidth();
+  if (w < 16) return 'Width must be at least 16 px.';
+  if (w > MAX_EXPORT_DIMENSION) return `Width must be ${MAX_EXPORT_DIMENSION} px or less.`;
+  return null;
+}
+
+function refreshWidthError(): string | null {
+  const msg = widthProblem();
+  showSizeError(msg);
+  return msg;
+}
 
 // ── Convert ────────────────────────────────────────────────────────────────
 convertBtn.addEventListener('click', () => {
   if (!files.length) return;
+  const problem = refreshWidthError();
+  if (problem) {
+    announce(problem);
+    return;
+  }
   clearResults();
   resultsPanel.style.display = '';
   results = [];
@@ -184,9 +217,9 @@ convertBtn.addEventListener('click', () => {
 });
 
 function convertFile(file: File, onDone?: (ok: boolean) => void): void {
-  // Unclamped widths allocate giant canvases (tab OOM) — same bounds as resizer.
-  const targetW = Math.min(8000, Math.max(16, Math.round(Number(inputW.value) || 512)));
-  inputW.value = String(targetW);
+  // Height is derived from the SVG's aspect ratio; rasterizeSvg rejects an
+  // output that would exceed the shared dimension or pixel budget.
+  const targetW = targetWidth();
   const baseName = file.name.replace(/\.svg$/i, '');
 
   const item = makePlaceholderItem({
@@ -196,7 +229,8 @@ function convertFile(file: File, onDone?: (ok: boolean) => void): void {
   });
   resultsList.appendChild(item);
 
-  const fail = (msg: string): void => {
+  const fail = (msg: string, tooLarge = false): void => {
+    if (tooLarge) showSizeError(msg);
     const meta = item.querySelector('.result-meta');
     if (meta) meta.textContent = msg;
     announce(msg);
@@ -228,7 +262,13 @@ function convertFile(file: File, onDone?: (ok: boolean) => void): void {
           results.push({ blob: pngBlob, name: outName });
           onDone?.(true);
         },
-        () => fail('Failed to render SVG — check the file is valid.'),
+        (err: Error) => {
+          if (err instanceof ExportLimitError) {
+            fail(err.message, true);
+            return;
+          }
+          fail('Failed to render SVG — check the file is valid.');
+        },
       ),
     (err: Error) => fail(err.message),
   );

@@ -1,11 +1,13 @@
 ---
 import ToolLayout from '../../components/ToolLayout.astro';
 import Icon from '../../components/Icon.astro';
+import { MAX_EXPORT_DIMENSION, MAX_EXPORT_PIXELS } from '../../scripts/tools/lib';
 
 const title = 'Image Resizer | s17 Labs Tools';
 const description =
   'Batch resize images with aspect ratio locking and high-quality output.';
 const tagline = 'Batch resize images directly in your browser — your data never leaves your browser.';
+const maxMP = (MAX_EXPORT_PIXELS / 1_000_000).toFixed(1);
 ---
 
 <ToolLayout title={title} description={description} heading="Image Resizer" tagline={tagline}>
@@ -44,10 +46,14 @@ const tagline = 'Batch resize images directly in your browser — your data neve
     <div class="field">
       <label for="input-w">Dimensions</label>
       <div class="input-row">
-        <input type="number" id="input-w" placeholder="Width" min="1" max="8000" value="800" aria-label="Dimensions width in pixels" />
+        <input type="number" id="input-w" placeholder="Width" min="1" max={MAX_EXPORT_DIMENSION} value="800" aria-label="Dimensions width in pixels" aria-describedby="size-limit-note size-error" />
         <span class="input-sep">×</span>
-        <input type="number" id="input-h" placeholder="Height" min="1" max="8000" value="600" aria-label="Dimensions height in pixels" />
+        <input type="number" id="input-h" placeholder="Height" min="1" max={MAX_EXPORT_DIMENSION} value="600" aria-label="Dimensions height in pixels" aria-describedby="size-limit-note size-error" />
       </div>
+      <span class="field-note" id="size-limit-note">
+        Up to {MAX_EXPORT_DIMENSION} px per side and {maxMP} MP per image.
+      </span>
+      <div class="status-msg error" id="size-error" role="alert" aria-atomic="true"></div>
     </div>
     <div class="field">
       <div class="toggle-row" id="aspect-toggle-row" tabindex="0" role="switch" aria-checked="true" aria-label="Lock aspect ratio">

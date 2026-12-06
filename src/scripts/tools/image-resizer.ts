@@ -3,6 +3,7 @@ import {
   announce,
   appendDedupeFiles,
   downloadBlob,
+  exportSizeError,
   formatKB,
   makePlaceholderItem,
   makeResultItem,
@@ -43,6 +44,7 @@ const inputW = document.getElementById('input-w') as HTMLInputElement;
 const inputH = document.getElementById('input-h') as HTMLInputElement;
 inputW.value = String(saved.width);
 inputH.value = String(saved.height);
+const sizeErrorEl = document.getElementById('size-error')!;
 const resizeBtn = document.getElementById('resize-btn') as HTMLButtonElement;
 const resultsPanel = document.getElementById('results-panel')!;
 const resultsList = document.getElementById('results-list')!;
@@ -152,6 +154,7 @@ inputW.addEventListener('input', () => {
     const w = Number(inputW.value);
     if (w > 0) inputH.value = String(Math.round(w / aspectRatio));
   }
+  refreshSizeError();
 });
 
 inputH.addEventListener('input', () => {
@@ -160,11 +163,41 @@ inputH.addEventListener('input', () => {
     const h = Number(inputH.value);
     if (h > 0) inputW.value = String(Math.round(h * aspectRatio));
   }
+  refreshSizeError();
 });
+
+// ── Export size limits ─────────────────────────────────────────────────────
+/** Entered dimensions, falling back to the defaults for empty/invalid input. */
+function targetDims(): { w: number; h: number } {
+  const dim = (input: HTMLInputElement, fallback: number): number => {
+    const v = Math.round(Number(input.value));
+    return Number.isFinite(v) && v >= 1 ? v : fallback;
+  };
+  return { w: dim(inputW, defaultW), h: dim(inputH, defaultH) };
+}
+
+function showSizeError(msg: string | null): void {
+  sizeErrorEl.textContent = msg ?? '';
+  sizeErrorEl.classList.toggle('visible', Boolean(msg));
+}
+
+/** Live check of the entered dimensions so an oversized target is caught
+    before any file is processed. Aspect-locked output is checked per file. */
+function refreshSizeError(): string | null {
+  const { w, h } = targetDims();
+  const msg = exportSizeError(w, h);
+  showSizeError(msg);
+  return msg;
+}
 
 // ── Resize ─────────────────────────────────────────────────────────────────
 resizeBtn.addEventListener('click', () => {
   if (!files.length) return;
+  const sizeProblem = refreshSizeError();
+  if (sizeProblem) {
+    announce(sizeProblem);
+    return;
+  }
   clearResults();
   resultsPanel.style.display = '';
   results = [];
@@ -181,6 +214,9 @@ resizeBtn.addEventListener('click', () => {
         updateZipButton(zipOpts(), results.length);
         dlAllBtn.disabled = results.length === 0;
         const succeeded = results.length;
+        // Per-file limits depend on each source ratio; drop a stale inline
+        // error once the batch settles and re-check what the inputs say.
+        refreshSizeError();
         if (failed) {
           announce(`${succeeded} image${succeeded === 1 ? '' : 's'} resized, ${failed} failed`);
         } else {
@@ -194,10 +230,7 @@ resizeBtn.addEventListener('click', () => {
 });
 
 function processFile(file: File, onDone?: (ok: boolean) => void): void {
-  const clampDim = (v: number, fallback: number): number =>
-    Number.isFinite(v) ? Math.min(8000, Math.max(1, Math.round(v))) : fallback;
-  const targetW = clampDim(Number(inputW.value), 800);
-  const targetH = clampDim(Number(inputH.value), 600);
+  const { w: targetW, h: targetH } = targetDims();
   const { base: baseName, ext } = splitFileName(file.name);
   const isJpeg = ext === 'jpg' || ext === 'jpeg';
   const mime = isJpeg ? 'image/jpeg' : 'image/png';
@@ -227,6 +260,15 @@ function processFile(file: File, onDone?: (ok: boolean) => void): void {
           const r = img.naturalWidth / img.naturalHeight;
           if (lastChanged === 'w') outH = Math.round(outW / r);
           else outW = Math.round(outH * r);
+        }
+        outW = Math.max(1, outW);
+        outH = Math.max(1, outH);
+
+        const sizeProblem = exportSizeError(outW, outH);
+        if (sizeProblem) {
+          showSizeError(sizeProblem);
+          fail(`${file.name} — ${sizeProblem}`);
+          return;
         }
 
         const canvas = document.createElement('canvas');
