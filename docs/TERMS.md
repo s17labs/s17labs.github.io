@@ -10,9 +10,10 @@ This document is the canonical terms text. It is mirrored on
 
 s17 Labs Tools run entirely in your browser and are free for personal
 and commercial use. Don't abuse them, don't try to break them, and
-don't resell access to them as-is. Anonymous pageview and export
-counts are collected as described in the
-[privacy policy](PRIVACY.md); your files are never uploaded.
+don't resell access to them as-is.
+
+Anonymous pageview and export counts are collected as described in
+the [privacy policy](PRIVACY.md); your files are never uploaded.
 
 ## Ownership
 
