@@ -2,7 +2,7 @@
    Network-first for same-origin navigations, cache-first for static assets,
    and an offline page when a navigation cannot be loaded. */
 const CACHE_PREFIX = 's17labs-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 
 // Relative to the registration scope so this also behaves at a subpath.
 const SHELL = [

@@ -34,7 +34,7 @@ npm run preview  # preview the production build
 
 The s17 Labs Tools suite lives in this repo and is served at [s17labs.github.io/tools](https://s17labs.github.io/tools/). Tools are native Astro pages sharing a common design system (`src/styles/tool.css`, `ToolLayout.astro`) with logic typechecked in `src/scripts/tools/`. The tool registry lives in `src/data/tools.ts`.
 
-All tools process your data in the browser. In supported browsers, you can install s17 Labs Tools from the listing or any tool page. The installed app opens at `/tools/`. Shared color pickers have keyboard controls for hue, saturation, and brightness.
+All tools process your data in the browser — files are never uploaded. The site counts anonymous pageviews and tool exports with [GoatCounter](https://www.goatcounter.com) (cookieless, no personal data, no filenames or file contents) to see which tools people use; see the [privacy policy](docs/PRIVACY.md). In supported browsers, you can install s17 Labs Tools from the listing or any tool page. The installed app opens at `/tools/`. Shared color pickers have keyboard controls for hue, saturation, and brightness.
 
 - **[Icon Maker](https://s17labs.github.io/tools/icon-maker/).** Create icons from Font Awesome, Bootstrap Icons, text, emoji, or SVG artwork. Export SVG, PNG, Android VectorDrawable, or a full Android launcher package.
   **Upload SVG** supports filled artwork and lets you recolor individual paths and regions that can be separated. These colors are preserved in SVG, PNG, and VectorDrawable exports. Paths and regions without a custom color inherit Icon Color, which you can edit again after resetting their custom colors.

@@ -147,4 +147,4 @@ PR rules:
 - Page stylesheets load BEFORE `tool.css` in the production bundle (dev order differs) — page overrides must beat shared rules with specificity (e.g. `.workspace .panel`), never rely on source order.
 - Chrome styles that restyle a `tool.css` control must out-specify it: `input[type="text"]` (0,1,1) beats a bare `.my-input` (0,1,0), so the search field's rules are scoped under `.topbar-search-field`. Its input also needs `border-radius: 0` or the caret clips at the start and the selection highlight renders rounded.
 - `::selection` is the accent tint site-wide in `global.css`; don't re-declare it per page.
-- All tools must stay fully client-side ("your data never leaves your browser") — never add server endpoints or analytics.
+- All tools must stay fully client-side ("your data never leaves your browser") — never add server endpoints. The one analytics exception is GoatCounter (cookieless pageviews + anonymous export counts via `trackExport()` in `src/scripts/tools/lib.ts`, disclosed on `/privacy/`); never send filenames, file contents, or personal data to it, and do not add any other tracker.
