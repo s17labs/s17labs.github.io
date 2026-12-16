@@ -39,7 +39,7 @@ export const SITE_NAV: NavLink[] = [
   {
     label: 'Privacy policy',
     href: SITE.privacyUrl,
-    description: 'No accounts, no tracking, no analytics.',
+    description: 'No accounts, no tracking cookies — only anonymous usage counts.',
   },
   {
     label: 'Terms of use',

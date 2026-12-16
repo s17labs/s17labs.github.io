@@ -6,7 +6,7 @@ import '../styles/design.css';
 
 const title = 'Privacy policy | s17 Labs';
 const description =
-  'Privacy at s17 Labs — no accounts, no tracking, no analytics. Tools run entirely on your device.';
+  'Privacy at s17 Labs — no accounts, no tracking cookies. Tools run entirely on your device; only anonymous pageview and export counts are collected.';
 ---
 
 <BaseLayout
@@ -19,8 +19,9 @@ const description =
 >
   <div class="ds-page">
     <p class="ds-lead">
-      No accounts. No tracking. No analytics. This site is a static bundle of
-      files — there is nothing here that can follow you.
+      No accounts. No tracking cookies. Tools run entirely on your device.
+      The only measurement is anonymous: which pages get visited and how often
+      a tool export happens, so we know what people actually use.
     </p>
 
     <section class="ds-section">
@@ -37,9 +38,13 @@ const description =
       <p class="ds-kicker">Policy</p>
       <h2>Network requests</h2>
       <p>
-        The site uses no analytics, tracking cookies, or fingerprinting.
-        GitHub Pages hosts the site. Icon Maker uses jsDelivr for emoji artwork
-        outside the bundled set.
+        The site uses no tracking cookies or fingerprinting. Pageviews and
+        anonymous export counts are measured with
+        <a href="https://www.goatcounter.com" target="_blank" rel="noopener noreferrer" class="link-secondary-permanent">GoatCounter</a>,
+        a cookieless analytics service that does not collect personal data.
+        Export counts contain only the tool name — never filenames or file
+        contents. GitHub Pages hosts the site. Icon Maker uses jsDelivr for
+        emoji artwork outside the bundled set.
       </p>
       <table class="ds-table">
         <thead><tr><th>When</th><th>What leaves your device</th></tr></thead>
@@ -47,6 +52,10 @@ const description =
           <tr>
             <td>Hosting</td>
             <td>GitHub Pages serves these static files and, like any host, may keep routine anonymized server logs.</td>
+          </tr>
+          <tr>
+            <td>Usage counts</td>
+            <td>GoatCounter receives the page path, referrer, and basic browser/device info for a pageview, and the tool name when an export downloads. No cookies, no personal data, nothing about your files.</td>
           </tr>
           <tr>
             <td>Icon Maker emoji</td>

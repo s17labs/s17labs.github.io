@@ -28,8 +28,30 @@ export function debounce(fn: () => void, ms: number): Debounced {
   };
 }
 
+declare global {
+  interface Window {
+    goatcounter?: {
+      count: (vars: { path: string; title?: string; event?: boolean }) => void;
+    };
+  }
+}
+
+/** Anonymous export count for GoatCounter, e.g. `export-video-toolkit`.
+    Sends only the tool slug from the URL — never filenames or file contents.
+    No-ops when the script is blocked or has not loaded yet. */
+export function trackExport(): void {
+  try {
+    const slug = window.location.pathname.match(/\/tools\/([^/]+)/)?.[1];
+    if (!slug) return;
+    window.goatcounter?.count({ path: `export-${slug}`, title: `Export: ${slug}`, event: true });
+  } catch {
+    /* analytics must never break an export */
+  }
+}
+
 /** Anchor-tag download. Blob URLs are revoked after `revokeAfterMs`. */
 export function downloadUrl(url: string, name: string, revokeAfterMs = 1000): void {
+  trackExport();
   const a = document.createElement('a');
   a.href = url;
   a.download = name;

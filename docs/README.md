@@ -85,8 +85,14 @@ Key patterns:
   style, token, or page pattern on `/design/`
   (`src/pages/design.astro`) using the real classes, or it will drift
   undocumented.
-- Tools process files and generate results **client-side**. Icon Maker may fetch
-  unbundled emoji artwork from jsDelivr. See the [privacy policy](PRIVACY.md).
+- Tools process files and generate results **client-side**; files are never
+  uploaded. Icon Maker may fetch unbundled emoji artwork from jsDelivr.
+  Pageviews and anonymous export counts (tool name only, via `trackExport()`
+  in `src/scripts/tools/lib.ts`) go to GoatCounter, a cookieless analytics
+  service with no personal data. The snippet lives in
+  `src/components/BaseHead.astro`, which also carries the CSP allowances for
+  `gc.zgo.at` and `s17labs.goatcounter.com`. See the
+  [privacy policy](PRIVACY.md).
 
 ### Changelog entry format
 

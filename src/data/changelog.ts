@@ -12,6 +12,13 @@ export interface ChangelogEntry {
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-16',
+    title: 'Anonymous usage counts',
+    description:
+      'The site now counts pageviews and tool exports with GoatCounter, a cookieless analytics service, so we can see which tools people actually use. No cookies, no personal data, and your files still process locally and are never uploaded — export counts contain only the tool name.',
+    tool: { name: 'Privacy policy', href: '/privacy/' },
+  },
+  {
     date: '2026-12-06',
     title: 'Export size limits in Image Resizer and SVG to PNG',
     description:
