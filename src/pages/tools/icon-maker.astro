@@ -7,9 +7,9 @@ import '../../styles/tools/icon-maker-fonts.css';
 
 const title = 'Icon Maker | s17 Labs Tools';
 const description =
-  'Generate and export custom icons from Font Awesome, Bootstrap Icons, uploaded SVG artwork, custom text, Noto Emoji, or Twemoji. Includes full Android launcher package export.';
+  'Generate and export custom icons from Font Awesome, Bootstrap Icons, uploaded SVG artwork, custom text, Noto Emoji, or Twemoji, with an optional overlay layer. Includes full Android launcher package export.';
 const tagline =
-  'Generate custom icons from Font Awesome, Bootstrap Icons, uploaded SVG artwork, custom text, Noto Emoji, or Twemoji. Control colors, gradients, shape, and scale — export as SVG, PNG, or a full Android launcher package.';
+  'Generate custom icons from Font Awesome, Bootstrap Icons, uploaded SVG artwork, custom text, Noto Emoji, or Twemoji. Add an overlay glyph or text layer, control colors, gradients, shape, and scale — export as SVG, PNG, or a full Android launcher package.';
 const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection';
 ---
 
@@ -137,6 +137,40 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
             </div>
             <div class="font-note">Paths and regions use Icon Color by default · processed locally</div>
             <div class="status-msg error" id="svg-upload-error" role="alert" aria-atomic="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overlay layer: a second glyph or text on top of the main icon -->
+      <div class="panel" id="overlay-panel">
+        <h2 class="panel-title">Overlay Layer</h2>
+        <p class="font-note overlay-note">Add a second glyph or text on top, with its own color, scale, and position.</p>
+        <div class="overlay-source-row" role="group" aria-label="Overlay source">
+          <button type="button" class="choice-btn overlay-source-btn active" data-overlay-source="none" aria-pressed="true">None</button>
+          <button type="button" class="choice-btn overlay-source-btn" data-overlay-source="fa" aria-pressed="false">Font Awesome</button>
+          <button type="button" class="choice-btn overlay-source-btn" data-overlay-source="bi" aria-pressed="false">Bootstrap</button>
+          <button type="button" class="choice-btn overlay-source-btn" data-overlay-source="text" aria-pressed="false">Text</button>
+        </div>
+        <div id="overlay-fields" hidden>
+          <div class="field">
+            <label for="overlay-input" id="overlay-input-label">Overlay Icon Name</label>
+            <input type="text" id="overlay-input" placeholder="e.g. star, bolt" spellcheck="false" autocomplete="off" />
+            <div class="status-msg error" id="overlay-error" role="alert" aria-atomic="true"></div>
+          </div>
+          <ColorField id="cp-overlay" label="Overlay Color" value="#0f766e" />
+          <div class="field">
+            <label for="overlay-scale">Overlay Scale — <span id="overlay-size-label">35%</span></label>
+            <input type="range" id="overlay-scale" min="10" max="120" value="35" />
+          </div>
+          <div class="field">
+            <label for="overlay-offset-x">Overlay Offset X — <span id="overlay-offset-x-label">+22%</span></label>
+            <input type="range" id="overlay-offset-x" min="-50" max="50" value="22" />
+            <div class="font-note">− moves left · + moves right</div>
+          </div>
+          <div class="field">
+            <label for="overlay-offset-y">Overlay Offset Y — <span id="overlay-offset-y-label">+22%</span></label>
+            <input type="range" id="overlay-offset-y" min="-50" max="50" value="22" />
+            <div class="font-note">− moves up · + moves down</div>
           </div>
         </div>
       </div>

@@ -12,6 +12,13 @@ export interface ChangelogEntry {
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-20',
+    title: 'Overlay layers in Icon Maker',
+    description:
+      'Add a second Font Awesome or Bootstrap glyph, or custom text, on top of your icon with its own color, scale, and position — a teal badge on a warm drawer, say. Glyph overlays are included in the Android VectorDrawable and Material You layer, text overlays export as PNG only, and reopening an exported SVG restores the overlay for editing.',
+    tool: { name: 'Icon Maker', href: '/tools/icon-maker/' },
+  },
+  {
     date: '2026-12-16',
     title: 'Anonymous usage counts',
     description:

@@ -217,6 +217,32 @@ input.text-input {
   font-family: Verdana, sans-serif;
 }
 
+/* ── Overlay layer ── */
+.overlay-note {
+  margin: 0 0 0.7rem;
+}
+
+.overlay-source-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.4rem;
+}
+
+#overlay-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-top: 0.9rem;
+}
+
+#overlay-fields[hidden] {
+  display: none;
+}
+
+#overlay-fields .status-msg:not(.visible) {
+  display: none;
+}
+
 /* ── Uploaded SVG source ── */
 .svg-upload-panel {
   display: flex;
