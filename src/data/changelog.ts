@@ -13,6 +13,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    title: 'Icon Maker mobile tab fix',
+    description:
+      'Fixed the Icon, Style, and Export tabs painting over the pinned preview while scrolling on phones, and gave the overlay source buttons the same provider icons as the main source picker.',
+    tool: { name: 'Icon Maker', href: '/tools/icon-maker/' },
+  },
+  {
+    date: '2026-12-20',
     title: 'Icon Maker controls in tabs',
     description:
       'Icon Maker controls now sit in Icon, Style, and Export tabs instead of one long column, and the preview stays pinned while you scroll, compact on phones, so the icon is always in view while you tweak it.',
