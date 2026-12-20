@@ -20,7 +20,6 @@
 .icon-panel-header {
   font-size: 0.8rem;
   min-height: 1lh;
-  justify-content: flex-end;
 }
 
 /* Only show errors when there is a message to display. */
