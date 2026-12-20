@@ -13,6 +13,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    title: 'Icon Maker controls in tabs',
+    description:
+      'Icon Maker controls now sit in Icon, Style, and Export tabs instead of one long column, and the preview stays pinned while you scroll, compact on phones, so the icon is always in view while you tweak it.',
+    tool: { name: 'Icon Maker', href: '/tools/icon-maker/' },
+  },
+  {
+    date: '2026-12-20',
     title: 'Overlay layers in Icon Maker',
     description:
       'Add a second Font Awesome or Bootstrap glyph, or custom text, on top of your icon with its own color, scale, and position — a teal badge on a warm drawer, say. Glyph overlays are included in the Android VectorDrawable and Material You layer, text overlays export as PNG only, and reopening an exported SVG restores the overlay for editing.',

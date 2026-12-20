@@ -53,8 +53,16 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
       </div>
     </div>
 
-    <!-- Controls -->
+    <!-- Controls, split into tabs so the column stays short and the
+         sticky preview never scrolls out of view -->
     <div class="controls-col">
+      <div class="panel-tabs" role="tablist" aria-label="Icon Maker controls">
+        <button type="button" class="panel-tab active" role="tab" id="tab-icon" aria-controls="tabpanel-icon" aria-selected="true" data-tab="icon">Icon</button>
+        <button type="button" class="panel-tab" role="tab" id="tab-style" aria-controls="tabpanel-style" aria-selected="false" tabindex="-1" data-tab="style">Style</button>
+        <button type="button" class="panel-tab" role="tab" id="tab-export" aria-controls="tabpanel-export" aria-selected="false" tabindex="-1" data-tab="export">Export</button>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="tabpanel-icon" aria-labelledby="tab-icon" data-tab-panel="icon">
       <!-- Icon panel -->
       <div class="panel">
         <div class="panel-header-row icon-panel-header">
@@ -233,6 +241,9 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
         </div>
       </div>
 
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="tabpanel-style" aria-labelledby="tab-style" data-tab-panel="style" hidden>
       <!-- Colors panel -->
       <div class="panel">
         <h2 class="panel-title">Colors</h2>
@@ -302,6 +313,9 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
         </div>
       </div>
 
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="tabpanel-export" aria-labelledby="tab-export" data-tab-panel="export" hidden>
       <!-- Export -->
       <div class="panel">
         <h2 class="panel-title">Export</h2>
@@ -367,6 +381,7 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
           </div>
           <div class="progress-label" id="progress-label" role="status" aria-live="polite">Preparing…</div>
         </div>
+      </div>
       </div>
     </div>
   </div>
