@@ -1201,38 +1201,44 @@ input.text-input {
 }
 
 @media (max-width: 680px) {
+  /* Phone layout, deliberately simple: one normal page scroll.
+     Preview first, then tabs and options, then related tools and
+     footer. Nothing sticky, nothing nested, nothing overlapping. */
   .workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .workspace .preview-panel,
-  .workspace .controls-col {
-    grid-column: 1;
-    grid-row: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
   }
 
   .workspace > * {
     min-width: 0;
   }
 
-  /* Phone: compact preview pinned under the top bar, controls scroll
-     beneath it. Meta badges drop out to keep the pinned block short. */
   .workspace .preview-panel {
-    /* Flush under the top bar so no sliver of scrolled controls shows
-       in a gap above the pinned preview. */
-    top: 3.75rem;
-    max-height: calc(100dvh - 3.75rem);
+    position: static;
+    max-height: none;
+    overflow: visible;
     gap: 0.6rem;
     padding: 0.9rem;
   }
 
   .canvas-wrapper {
-    padding: 0.75rem;
+    padding: 1rem 0.75rem;
     min-height: 0;
   }
 
-  /* Description stays, but clamped to two smaller lines so it stops
-     eating the first screen. */
+  #preview-container svg.live {
+    width: 160px !important;
+    height: 160px !important;
+  }
+
+  .preview-meta,
+  .android-preview {
+    display: none !important;
+  }
+
+  /* Description stays, clamped to two smaller lines until tapped. */
   .tool-desc {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -1250,79 +1256,18 @@ input.text-input {
     overflow: visible;
   }
 
-  /* Options get their own scroll area below the pinned preview, so
-     they never slide underneath it. Height leaves room for the top
-     bar, the compact preview, and the workspace gap. A full divider
-     separates the preview zone from the scrolling options. */
   .workspace .controls-col {
-    padding-top: 0.35rem;
-    gap: 0.5rem;
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
   }
 
   .workspace .controls-scroll {
-    max-height: calc(100dvh - 3.75rem - 13.5rem - 1.25rem - 3.6rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
-    padding: 0.25rem;
+    overflow: visible;
+    padding: 0;
   }
 
-  .workspace .controls-scroll::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .workspace .controls-scroll::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .workspace .controls-scroll::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: 999px;
-  }
-
-  /* Always-visible scroll position thumb; native overlay scrollbars
-     hide until touched, so position would be invisible otherwise. */
   .scroll-indicator {
-    display: block;
-    position: absolute;
-    top: 0.25rem;
-    right: -0.45rem;
-    bottom: 0.25rem;
-    width: 4px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    pointer-events: none;
-  }
-
-  .scroll-thumb {
-    position: absolute;
-    left: 0;
-    right: 0;
-    border-radius: 999px;
-    background: var(--secondary-text);
-    opacity: 0.65;
-  }
-
-  /* Divider runs edge to edge, past the page column padding. */
-  .workspace .controls-col::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 100vw;
-    transform: translateX(-50%);
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
-  }
-
-  #preview-container svg.live {
-    width: 112px !important;
-    height: 112px !important;
-  }
-
-  .preview-meta {
     display: none !important;
   }
-
 }
