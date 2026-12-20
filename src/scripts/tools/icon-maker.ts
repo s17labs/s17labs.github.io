@@ -235,7 +235,7 @@ function setSource(src: IconSource): void {
   clearSvgUploadState();
 
   // Update source buttons
-  document.querySelectorAll<HTMLElement>('.source-btn').forEach((b) => {
+  document.querySelectorAll<HTMLElement>('.source-row .source-btn').forEach((b) => {
     const on = b.dataset.source === src;
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
@@ -2604,7 +2604,7 @@ for (const b of document.querySelectorAll<HTMLElement>('.shape-btn')) {
   b.addEventListener('click', () => setShape(b.dataset.shape!));
 }
 
-for (const b of document.querySelectorAll<HTMLElement>('.source-btn')) {
+for (const b of document.querySelectorAll<HTMLElement>('.source-row .source-btn')) {
   b.addEventListener('click', () => {
     openSvgRevision++;
     setSource(b.dataset.source as IconSource);
