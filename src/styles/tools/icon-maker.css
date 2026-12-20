@@ -171,29 +171,32 @@
 .controls-col {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
 }
 
-/* Control tabs: Icon / Style / Export. Same selectable recipe as the
-   shared .choice-btn, with Aldrich labels like the panel titles. */
+/* Control tabs, browser-style: a connected strip where the active tab
+   is taller, shares the sheet's background, and merges into it below,
+   while inactive tabs sit recessed and darker. */
 .panel-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.4rem;
+  align-items: end;
+  padding: 0 0.75rem;
   position: sticky;
   top: calc(3.75rem + 1rem);
-  z-index: 5;
-  /* Solid backing so scrolled controls don't show through the gaps. */
+  z-index: 6;
+  /* Solid backing so scrolled controls don't show through above the strip. */
   background: var(--primary);
-  padding: 1rem 0 0.4rem;
-  margin: -1rem 0 -0.4rem;
+  box-shadow: 0 -1rem 0 0 var(--primary);
 }
 
 .panel-tab {
-  padding: 0.6rem 0.25rem;
+  position: relative;
+  padding: 0.5rem 0.25rem 0.55rem;
+  margin-top: 0.45rem;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
   color: var(--secondary-text);
   font-family: Aldrich, sans-serif;
   font-size: 0.78rem;
@@ -202,25 +205,61 @@
   cursor: pointer;
   transition:
     background-color var(--t),
-    border-color var(--t),
     color var(--t);
 }
 
+/* Hairline separators between inactive tabs, like a browser tab strip. */
+.panel-tab + .panel-tab {
+  border-left-color: transparent;
+}
+
 .panel-tab:hover {
-  border-color: var(--accent-soft);
+  background: var(--surface-3);
   color: var(--primary-text);
 }
 
 .panel-tab.active {
-  border-color: var(--accent);
-  background: var(--accent-dim);
+  margin-top: 0;
+  padding-top: 0.72rem;
+  padding-bottom: 0.78rem;
+  background: var(--surface-1);
+  border-color: var(--border);
   color: var(--primary-text);
+  z-index: 2;
 }
 
+/* Accent line along the active tab's top edge. */
+.panel-tab.active::before {
+  content: '';
+  position: absolute;
+  inset: -1px 10px auto;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* The sheet the active tab merges into. Inner panels flatten into
+   sections of the sheet instead of nested cards. */
 .tab-panel {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.4rem;
+  margin-top: -1px;
+  padding: 1.25rem;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.workspace .tab-panel .panel {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.workspace .tab-panel .panel + .panel {
+  border-top: 1px solid var(--border);
+  padding-top: 1.4rem;
 }
 
 .tab-panel[hidden] {
