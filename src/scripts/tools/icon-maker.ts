@@ -5,6 +5,13 @@ import { announce, downloadBlob, normalizeHex, svgTextToPngBlob } from './lib';
 import { initColorPickers, setColorPickerValue } from './color-picker';
 import { paintRangeFill } from '../range-fill';
 import { LOCAL_EMOJI } from './emoji-assets';
+import {
+  layerBox,
+  parseOverlaySettings,
+  OVERLAY_DEFAULTS,
+  type OverlaySettings,
+  type OverlaySource,
+} from './icon-maker-overlay';
 
 // Font Awesome packs are ~2MB — load each style only when a lookup needs it.
 // Most icons are solid, so a normal search never downloads regular + brands.
@@ -102,7 +109,43 @@ const S = {
   // Emoji specific
   emojiUri: null as string | null, // data URI for the resolved emoji artwork
   valid: false,
+  // Overlay layer: a second glyph (FA/BI) or text drawn on top of the main
+  // icon, with its own color, scale, and position. Inert until it resolves
+  // to valid artwork; an incomplete overlay never blocks export.
+  overlay: defaultOverlay(),
 };
+
+interface OverlayState {
+  source: OverlaySource;
+  name: string; // FA/BI icon name, or the overlay text itself
+  color: string;
+  scale: number;
+  offsetX: number;
+  offsetY: number;
+  paths: VectorPath[] | null;
+  viewBox: string;
+  valid: boolean;
+}
+
+function defaultOverlay(): OverlayState {
+  return {
+    source: 'none',
+    name: '',
+    ...OVERLAY_DEFAULTS,
+    paths: null,
+    viewBox: '0 0 512 512',
+    valid: false,
+  };
+}
+
+/** The overlay only draws (and only affects exports) once it has artwork. */
+function overlayActive(): boolean {
+  return S.overlay.source !== 'none' && S.overlay.valid;
+}
+
+function overlayIsVector(): boolean {
+  return S.overlay.source === 'fa' || S.overlay.source === 'bi';
+}
 
 const elIconColorField = document.getElementById('cp-icon')!;
 const elIconColorHex = document.getElementById('cp-icon-hex') as HTMLInputElement;
@@ -229,9 +272,21 @@ function setSource(src: IconSource): void {
   updateIconColorAvailability();
   document.getElementById('cp-fa-only-note')!.classList.toggle('visible', isEmoji);
 
-  // Material You checkbox + VectorDrawable XMLs need real vector paths
-  // (FA, Bootstrap, uploaded SVG). Text and emoji export as PNG-only.
-  const isVector = isVectorSource(src);
+  refreshMaterialAvailability();
+  refreshTextStylePanel();
+
+  render();
+}
+
+/** VectorDrawable XMLs need real vector paths for every drawn layer: a
+    vector main source (FA, Bootstrap, uploaded SVG) and, when an overlay
+    is active, a vector overlay. Text and emoji layers export PNG-only. */
+function vectorExportAvailable(): boolean {
+  return isVectorSource(S.source) && (!overlayActive() || overlayIsVector());
+}
+
+function refreshMaterialAvailability(): void {
+  const isVector = vectorExportAvailable();
   const row = document.getElementById('material-row')!;
   const materialToggle = document.getElementById('material-toggle') as HTMLInputElement;
   row.classList.toggle('cb-disabled', !isVector);
@@ -239,14 +294,18 @@ function setSource(src: IconSource): void {
   materialToggle.disabled = !isVector;
   document.getElementById('material-sub')!.textContent = isVector
     ? 'Adds <monochrome> layer for Android 13+'
-    : src === 'text'
-      ? 'Text icons export as PNG only — no vector XMLs'
-      : 'Vector sources only — not supported for emoji';
+    : overlayActive() && S.overlay.source === 'text' && isVectorSource(S.source)
+      ? 'Text overlay exports as PNG only — no vector XMLs'
+      : S.source === 'text'
+        ? 'Text icons export as PNG only — no vector XMLs'
+        : 'Vector sources only — not supported for emoji';
+}
 
-  // Text style panel is only relevant for the text source
-  document.getElementById('text-style-panel')!.classList.toggle('visible', src === 'text');
-
-  render();
+/** Text style settings are shared by the main text source and a text
+    overlay, so the panel shows for either. */
+function refreshTextStylePanel(): void {
+  const show = S.source === 'text' || S.overlay.source === 'text';
+  document.getElementById('text-style-panel')!.classList.toggle('visible', show);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1633,7 +1692,8 @@ function arrayBufferToBase64(buf: ArrayBuffer): string {
 const fontEmbedCache = new Map<string, string>(); // key → <style> ('' = none/failed)
 
 async function textFontEmbedCSS(): Promise<string> {
-  if (S.source !== 'text') return '';
+  const needsFont = S.source === 'text' || (overlayActive() && S.overlay.source === 'text');
+  if (!needsFont) return '';
   // Underline only decorates the rendered text — it never changes the font
   // file, so it stays out of the cache key.
   const key = `${S.fontFamily}|${S.fontWeight}|${S.fontItalic}`;
@@ -1690,11 +1750,51 @@ function bgGradientVector(): { x1: number; y1: number; x2: number; y2: number } 
 // ─────────────────────────────────────────────────────────────────────────────
 // Build composite SVG
 // ─────────────────────────────────────────────────────────────────────────────
+/** One vector layer (main icon or overlay) as a nested <svg> box. */
+function vectorLayerEl(
+  paths: VectorPath[],
+  viewBox: string,
+  color: string,
+  scale: number,
+  offsetX: number,
+  offsetY: number,
+): string {
+  const box = layerBox(scale, offsetX, offsetY);
+  const pathEls = paths
+    .map(
+      (path) =>
+        `<path d="${escapeXml(path.d)}" fill="${path.color ?? color}"${path.fillRule ? ` fill-rule="${path.fillRule}"` : ''}${path.opacity ? ` opacity="${path.opacity}"` : ''}/>`
+    )
+    .join('');
+  return `<svg x="${box.x}" y="${box.y}" width="${box.size}" height="${box.size}" viewBox="${viewBox}">${pathEls}</svg>`;
+}
+
+/** One text layer as centered type in the shared Text Style settings.
+    Built-ins use system stacks; bundled fonts are embedded on export so
+    the SVG still renders anywhere (PNG exports are fully rasterized). */
+function textLayerEl(
+  text: string,
+  color: string,
+  scale: number,
+  offsetX: number,
+  offsetY: number,
+): string {
+  const box = layerBox(scale, offsetX, offsetY);
+  const len = [...text].length || 1;
+  const fs = String(Math.round(textFontSize(len) * 10) / 10);
+  const fStyle = S.fontItalic ? ' font-style="italic"' : '';
+  const fDeco = S.fontUnderline ? ' text-decoration="underline"' : '';
+  // letter-spacing adds advance after every glyph (incl. the last), which
+  // would off-center anchored text — compensate with x = 50 + ls/2.
+  const ls = S.textSpacing;
+  const tx = Math.round((50 + ls / 2) * 10) / 10;
+  return `<svg x="${box.x}" y="${box.y}" width="${box.size}" height="${box.size}" viewBox="0 0 100 100"><text x="${tx}" y="52" text-anchor="middle" dominant-baseline="central" font-family="${S.fontStack}" font-size="${fs}" font-weight="${S.fontWeight}" letter-spacing="${ls}"${fStyle}${fDeco} fill="${color}">${escapeXml(text)}</text></svg>`;
+}
+
 function buildSVG(shapeOverride?: string): string {
   const shape = shapeOverride ?? S.bgShape;
   const { iconColor, bgColor, iconScale } = S;
-  const pad = (100 - iconScale) / 2;
-  const iy = pad + S.iconOffsetY;
+  const mainBox = layerBox(iconScale, 0, S.iconOffsetY);
   const rx = shape === 'circle' ? 50 : shape === 'rounded' ? 14 : 0;
   let bgEl = '';
   if (shape !== 'none') {
@@ -1712,31 +1812,26 @@ function buildSVG(shapeOverride?: string): string {
   let iconEl = '';
 
   if (isVectorSource(S.source) && S.paths) {
-    const pathEls = S.paths.map(
-      (p) =>
-        `<path d="${escapeXml(p.d)}" fill="${p.color ?? iconColor}"${p.fillRule ? ` fill-rule="${p.fillRule}"` : ''}${p.opacity ? ` opacity="${p.opacity}"` : ''}/>`
-    ).join('');
-    iconEl = `<svg x="${pad}" y="${iy}" width="${iconScale}" height="${iconScale}" viewBox="${S.viewBox}">${pathEls}</svg>`;
+    iconEl = vectorLayerEl(S.paths, S.viewBox, iconColor, iconScale, 0, S.iconOffsetY);
   } else if (S.source === 'text' && S.textValue) {
-    // Custom text/characters rendered as centered type in the chosen font.
-    // Built-ins use system stacks; Google Fonts fall back to Verdana so the
-    // SVG still renders anywhere (PNG exports are always fully rasterized).
-    const len = [...S.textValue].length || 1;
-    const fs = String(Math.round(textFontSize(len) * 10) / 10);
-    const fStyle = S.fontItalic ? ' font-style="italic"' : '';
-    const fDeco = S.fontUnderline ? ' text-decoration="underline"' : '';
-    // letter-spacing adds advance after every glyph (incl. the last), which
-    // would off-center anchored text — compensate with x = 50 + ls/2.
-    const ls = S.textSpacing;
-    const tx = Math.round((50 + ls / 2) * 10) / 10;
-    iconEl = `<svg x="${pad}" y="${iy}" width="${iconScale}" height="${iconScale}" viewBox="0 0 100 100"><text x="${tx}" y="52" text-anchor="middle" dominant-baseline="central" font-family="${S.fontStack}" font-size="${fs}" font-weight="${S.fontWeight}" letter-spacing="${ls}"${fStyle}${fDeco} fill="${iconColor}">${escapeXml(S.textValue)}</text></svg>`;
+    iconEl = textLayerEl(S.textValue, iconColor, iconScale, 0, S.iconOffsetY);
   } else if ((S.source === 'noto' || S.source === 'twemoji') && S.emojiUri) {
     // Embed the resolved emoji (bundled SVG or canvas-rendered PNG) as an
     // image — preserves all colors and gradients through every export path.
-    iconEl = `<image x="${pad}" y="${iy}" width="${iconScale}" height="${iconScale}" href="${S.emojiUri}" preserveAspectRatio="xMidYMid meet"/>`;
+    iconEl = `<image x="${mainBox.x}" y="${mainBox.y}" width="${mainBox.size}" height="${mainBox.size}" href="${S.emojiUri}" preserveAspectRatio="xMidYMid meet"/>`;
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100">${bgEl}${iconEl}</svg>`;
+  let overlayEl = '';
+  if (overlayActive()) {
+    const o = S.overlay;
+    if (overlayIsVector() && o.paths) {
+      overlayEl = vectorLayerEl(o.paths, o.viewBox, o.color, o.scale, o.offsetX, o.offsetY);
+    } else if (o.source === 'text' && o.name) {
+      overlayEl = textLayerEl(o.name, o.color, o.scale, o.offsetX, o.offsetY);
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100">${bgEl}${iconEl}${overlayEl}</svg>`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1784,7 +1879,9 @@ function render(): void {
     svg: 'Custom SVG',
   };
   document.getElementById('meta-source')!.textContent = sourceLabels[S.source];
-  document.getElementById('meta-icon')!.textContent = S.iconName;
+  document.getElementById('meta-icon')!.textContent = overlayActive()
+    ? `${S.iconName} + ${S.overlay.name}`
+    : S.iconName;
   document.getElementById('meta-bg')!.textContent =
     S.bgShape === 'none'
       ? 'transparent'
@@ -1803,6 +1900,22 @@ let emojiSeq = 0; // guards against out-of-order emoji lookups
 
 const elIconInput = document.getElementById('icon-input') as HTMLInputElement;
 
+/** Keep only code points valid in XML 1.0 so a stray control character
+    can't corrupt the preview or an export. */
+function cleanTextInput(val: string): string[] {
+  return [...val].filter((ch) => {
+    const cp = ch.codePointAt(0)!;
+    return (
+      cp === 0x9 ||
+      cp === 0xa ||
+      cp === 0xd ||
+      (cp >= 0x20 && cp <= 0xd7ff) ||
+      (cp >= 0xe000 && cp <= 0xfffd) ||
+      cp >= 0x10000
+    );
+  });
+}
+
 function handleIconInput(): void {
   clearTimeout(iconTimer);
   if (S.source === 'svg') return;
@@ -1818,19 +1931,8 @@ function handleIconInput(): void {
   }
 
   if (S.source === 'text') {
-    // Text: render immediately, no lookup or fetch. Keep only code points
-    // valid in XML 1.0 so a stray control character can't corrupt the preview.
-    const chars = [...val].filter((ch) => {
-      const cp = ch.codePointAt(0)!;
-      return (
-        cp === 0x9 ||
-        cp === 0xa ||
-        cp === 0xd ||
-        (cp >= 0x20 && cp <= 0xd7ff) ||
-        (cp >= 0xe000 && cp <= 0xfffd) ||
-        cp >= 0x10000
-      );
-    });
+    // Text: render immediately, no lookup or fetch.
+    const chars = cleanTextInput(val);
     if (!chars.length) {
       // Non-blank input with nothing usable in it (e.g. an in-progress mobile
       // keystroke that hasn't produced characters yet) — leave the current
@@ -1939,6 +2041,171 @@ function err(show: boolean): void {
     el.innerHTML = html;
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Overlay layer controls: a second FA/BI glyph or text on top of the main
+// icon. Lookups reuse the main source resolvers; the overlay keeps its own
+// color, scale, and offsets, and survives main-source switches.
+// ─────────────────────────────────────────────────────────────────────────────
+const OVERLAY_CONFIG = {
+  fa: {
+    label: 'Overlay Font Awesome Icon Name',
+    placeholder: 'e.g. star, bolt, heart',
+    error: 'Overlay icon not found — check the name and try again.',
+  },
+  bi: {
+    label: 'Overlay Bootstrap Icon Name',
+    placeholder: 'e.g. star-fill, lightning-fill',
+    error: 'Overlay icon not found — check the name and try again.',
+  },
+  text: {
+    label: 'Overlay Text',
+    placeholder: 'Type characters  e.g. +, !, 2',
+    error: 'Type 1–8 characters',
+  },
+} as const;
+
+let overlayTimer: ReturnType<typeof setTimeout>;
+let overlaySeq = 0; // guards against out-of-order overlay lookups
+const elOverlayInput = document.getElementById('overlay-input') as HTMLInputElement;
+const elOverlayScale = document.getElementById('overlay-scale') as HTMLInputElement;
+const elOverlayOffsetX = document.getElementById('overlay-offset-x') as HTMLInputElement;
+const elOverlayOffsetY = document.getElementById('overlay-offset-y') as HTMLInputElement;
+
+function overlayError(show: boolean, message = ''): void {
+  const el = document.getElementById('overlay-error')!;
+  const wasVisible = el.classList.contains('visible');
+  el.classList.toggle('visible', show);
+  if (!show) {
+    el.textContent = '';
+    return;
+  }
+  // Re-insert so repeated failures still announce (role="alert").
+  if (wasVisible) el.textContent = '';
+  requestAnimationFrame(() => {
+    if (el.classList.contains('visible')) el.textContent = message;
+  });
+}
+
+function signedPct(n: number): string {
+  return `${n > 0 ? '+' : ''}${n}%`;
+}
+
+/** Reflect S.overlay in every overlay control (used on restore). */
+function syncOverlayUI(): void {
+  const o = S.overlay;
+  document.querySelectorAll<HTMLElement>('.overlay-source-btn').forEach((b) => {
+    const on = b.dataset.overlaySource === o.source;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  document.getElementById('overlay-fields')!.hidden = o.source === 'none';
+  if (o.source !== 'none') {
+    const cfg = OVERLAY_CONFIG[o.source];
+    document.getElementById('overlay-input-label')!.textContent = cfg.label;
+    elOverlayInput.placeholder = cfg.placeholder;
+    if (o.source === 'text') elOverlayInput.setAttribute('maxlength', '8');
+    else elOverlayInput.removeAttribute('maxlength');
+  }
+  elOverlayInput.value = o.name;
+  setColorPickerValue(document.getElementById('cp-overlay')!, o.color);
+  elOverlayScale.value = String(o.scale);
+  elOverlayOffsetX.value = String(o.offsetX);
+  elOverlayOffsetY.value = String(o.offsetY);
+  document.getElementById('overlay-size-label')!.textContent = `${o.scale}%`;
+  document.getElementById('overlay-offset-x-label')!.textContent = signedPct(o.offsetX);
+  document.getElementById('overlay-offset-y-label')!.textContent = signedPct(o.offsetY);
+  overlayError(false);
+  refreshMaterialAvailability();
+  refreshTextStylePanel();
+}
+
+function setOverlaySource(src: OverlaySource): void {
+  clearTimeout(overlayTimer);
+  overlaySeq++; // invalidate any in-flight overlay lookup
+  // Keep color/scale/position so switching source keeps the badge placement.
+  const { color, scale, offsetX, offsetY } = S.overlay;
+  S.overlay = { ...defaultOverlay(), source: src, color, scale, offsetX, offsetY };
+  syncOverlayUI();
+  render();
+}
+
+function handleOverlayInput(): void {
+  clearTimeout(overlayTimer);
+  const o = S.overlay;
+  if (o.source === 'none') return;
+  const val = elOverlayInput.value.trim();
+
+  if (!val) {
+    o.valid = false;
+    o.name = '';
+    o.paths = null;
+    overlaySeq++;
+    overlayError(false);
+    refreshMaterialAvailability();
+    render();
+    return;
+  }
+
+  if (o.source === 'text') {
+    const chars = cleanTextInput(val);
+    if (!chars.length) return; // in-progress keystroke; wait for real input
+    o.name = chars.slice(0, 8).join('');
+    o.paths = null;
+    o.valid = true;
+    overlayError(false);
+    refreshMaterialAvailability();
+    render();
+    return;
+  }
+
+  const source = o.source;
+  const name =
+    source === 'fa'
+      ? val.toLowerCase().replace(/^fa[srbl]?-/, '')
+      : val.toLowerCase().replace(/^bi-/, '');
+  const seq = ++overlaySeq;
+  overlayTimer = setTimeout(async () => {
+    if (seq !== overlaySeq) return;
+    const r = source === 'fa' ? await findFAIcon(name) : await findBootstrapIcon(name);
+    if (seq !== overlaySeq || S.overlay.source !== source) return;
+    if (r) {
+      Object.assign(S.overlay, { name, paths: r.paths, viewBox: r.viewBox, valid: true });
+      overlayError(false);
+    } else {
+      S.overlay.valid = false;
+      S.overlay.paths = null;
+      overlayError(true, OVERLAY_CONFIG[source].error);
+    }
+    refreshMaterialAvailability();
+    render();
+  }, 300);
+}
+
+for (const b of document.querySelectorAll<HTMLElement>('.overlay-source-btn')) {
+  b.addEventListener('click', () => setOverlaySource(b.dataset.overlaySource as OverlaySource));
+}
+elOverlayInput.addEventListener('input', (e) => {
+  if ((e as InputEvent).isComposing) return;
+  handleOverlayInput();
+});
+elOverlayInput.addEventListener('compositionend', handleOverlayInput);
+
+elOverlayScale.addEventListener('input', () => {
+  S.overlay.scale = Number(elOverlayScale.value);
+  document.getElementById('overlay-size-label')!.textContent = `${S.overlay.scale}%`;
+  render();
+});
+elOverlayOffsetX.addEventListener('input', () => {
+  S.overlay.offsetX = Number(elOverlayOffsetX.value);
+  document.getElementById('overlay-offset-x-label')!.textContent = signedPct(S.overlay.offsetX);
+  render();
+});
+elOverlayOffsetY.addEventListener('input', () => {
+  S.overlay.offsetY = Number(elOverlayOffsetY.value);
+  document.getElementById('overlay-offset-y-label')!.textContent = signedPct(S.overlay.offsetY);
+  render();
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Uploaded SVG controls
@@ -2510,6 +2777,16 @@ async function buildEditableSVG(): Promise<string> {
     regions: S.source === 'svg'
       ? S.paths?.map(({ color, label }) => ({ custom: !!color, label }))
       : undefined,
+    overlay: overlayActive()
+      ? {
+          source: S.overlay.source,
+          name: S.overlay.name,
+          color: S.overlay.color,
+          scale: S.overlay.scale,
+          offsetX: S.overlay.offsetX,
+          offsetY: S.overlay.offsetY,
+        }
+      : undefined,
   });
   const svg = await buildExportSVG();
   return svg.replace('<svg ', () => `<svg ${ICON_SETTINGS_ATTR}="${escapeXml(settings)}" `);
@@ -2588,6 +2865,11 @@ function readIconSettings(root: Element) {
   requireIconExport(typeof iconName === 'string');
   requireIconExport(bgType === 'solid' || bgType === 'gradient');
   requireIconExport(typeof bgAngle === 'number' && Number.isInteger(bgAngle) && bgAngle >= 0 && bgAngle < 360);
+  let overlay: OverlaySettings | undefined;
+  if (settings.overlay !== undefined) {
+    overlay = parseOverlaySettings(settings.overlay) ?? undefined;
+    requireIconExport(overlay);
+  }
   return {
     source: source as IconSource,
     iconName,
@@ -2597,6 +2879,7 @@ function readIconSettings(root: Element) {
     bgType,
     bgAngle,
     regions,
+    overlay,
   };
 }
 
@@ -2703,6 +2986,84 @@ function readExportForeground(
   return { source, iconName: settings?.iconName ?? vectorName?.[2] ?? fileName, iconColor, paths, viewBox };
 }
 
+/** Read the overlay element (second foreground child) back into overlay
+    state. Geometry and fills must match the settings exactly — the file
+    is data, never markup we mount. */
+interface TextStyleSettings {
+  fontFamily: string;
+  fontStack: string;
+  fontWeight: number;
+  fontItalic: boolean;
+  fontUnderline: boolean;
+  textSpacing: number;
+}
+
+function readExportOverlay(
+  icon: Element,
+  settings: OverlaySettings,
+): { overlay: OverlayState; font?: TextStyleSettings } {
+  requireIconExport(icon.localName === 'svg');
+  const scale = exportNumber(icon, 'width', 10, 120);
+  const box = layerBox(settings.scale, settings.offsetX, settings.offsetY);
+  requireIconExport(
+    scale === settings.scale &&
+      exportNumber(icon, 'height', 10, 120) === scale &&
+      exportNumber(icon, 'x', -60, 95) === box.x &&
+      exportNumber(icon, 'y', -60, 95) === box.y,
+  );
+  const base: OverlayState = {
+    ...defaultOverlay(),
+    source: settings.source,
+    name: settings.name,
+    color: settings.color,
+    scale: settings.scale,
+    offsetX: settings.offsetX,
+    offsetY: settings.offsetY,
+    valid: true,
+  };
+  const children = Array.from(icon.children);
+  const [text] = children;
+
+  if (settings.source === 'text') {
+    requireIconExport(children.length === 1 && text.localName === 'text' && !text.children.length);
+    requireIconExport(text.textContent === settings.name);
+    requireIconExport(exportColor(text.getAttribute('fill')) === settings.color);
+    const font = TEXT_FONTS.find(({ stack }) => stack === text.getAttribute('font-family'));
+    requireIconExport(font);
+    const fontWeight = exportNumber(text, 'font-weight', 100, 900);
+    requireIconExport(fontWeight % 100 === 0);
+    return {
+      overlay: base,
+      font: {
+        fontFamily: font.name,
+        fontStack: font.stack,
+        fontWeight,
+        fontItalic: text.getAttribute('font-style') === 'italic',
+        fontUnderline: text.getAttribute('text-decoration') === 'underline',
+        textSpacing: exportNumber(text, 'letter-spacing', -10, 30),
+      },
+    };
+  }
+
+  const { viewBox } = parseSvgViewBox(icon);
+  requireIconExport(children.length && children.length <= MAX_SVG_PATHS);
+  const paths = children.map((path): VectorPath => {
+    const d = path.getAttribute('d');
+    requireIconExport(path.localName === 'path' && !path.children.length && d);
+    validatePathData(d);
+    requireIconExport(exportColor(path.getAttribute('fill')) === settings.color);
+    const fillRule = path.getAttribute('fill-rule') ?? undefined;
+    requireIconExport(!fillRule || fillRule === 'evenodd' || fillRule === 'nonzero');
+    const opacity = path.getAttribute('opacity');
+    return {
+      d,
+      fillRule,
+      opacity: opacity === null ? undefined : String(parseSvgOpacity(opacity, 'opacity')),
+    };
+  });
+  return { overlay: { ...base, paths, viewBox } };
+}
+
 function readEditableSVG(svgText: string, fileName: string) {
   const root = parseSvgRoot(svgText);
   requireIconExport(root.namespaceURI === SVG_NS && root.getAttribute('viewBox') === '0 0 100 100');
@@ -2713,8 +3074,14 @@ function readEditableSVG(svgText: string, fileName: string) {
   if (children[0]?.localName === 'style') children.shift(); // embedded font
   const defs = children[0]?.localName === 'defs' ? children.shift() : undefined;
   const rect = children[0]?.localName === 'rect' ? children.shift() : undefined;
-  const [icon] = children;
-  requireIconExport(children.length === 1 && (icon.localName === 'svg' || icon.localName === 'image'));
+  const [icon, overlayIcon] = children;
+  requireIconExport(
+    (children.length === 1 || children.length === 2) &&
+      (icon.localName === 'svg' || icon.localName === 'image'),
+  );
+  // A second foreground element is the overlay layer, and only an export
+  // with overlay settings can carry one (legacy exports have neither).
+  requireIconExport(children.length === 1 ? !settings?.overlay : !!settings?.overlay);
   const iconScale = exportNumber(icon, 'width', 20, 120);
   const pad = (100 - iconScale) / 2;
   requireIconExport(exportNumber(icon, 'height', 20, 120) === iconScale &&
@@ -2731,10 +3098,26 @@ function readEditableSVG(svgText: string, fileName: string) {
     bgType: settings.bgType,
     bgAngle: settings.bgAngle,
   };
-  return { ...background, ...foreground, ...colors, iconScale, iconOffsetY };
+  const overlayRead = overlayIcon
+    ? readExportOverlay(overlayIcon, settings!.overlay!)
+    : { overlay: defaultOverlay() };
+  // A text overlay shares the Text Style settings; when the main source is
+  // not text, its font comes from the overlay element. When both are text
+  // they were exported with the same settings, so either copy agrees.
+  return {
+    ...background,
+    ...foreground,
+    ...colors,
+    ...('font' in overlayRead ? overlayRead.font : undefined),
+    iconScale,
+    iconOffsetY,
+    overlay: overlayRead.overlay,
+  };
 }
 
 function restoreEditableIcon(icon: ReturnType<typeof readEditableSVG>): void {
+  clearTimeout(overlayTimer);
+  overlaySeq++; // a pending overlay lookup must not overwrite the restored layer
   setSource(icon.source);
   Object.assign(S, icon);
   if (icon.source !== 'svg') elIconInput.value = S.iconName;
@@ -2750,7 +3133,9 @@ function restoreEditableIcon(icon: ReturnType<typeof readEditableSVG>): void {
   document.getElementById('size-label')!.textContent = `${S.iconScale}%`;
   document.getElementById('offset-label')!.textContent = `${S.iconOffsetY > 0 ? '+' : ''}${S.iconOffsetY}%`;
 
-  if (icon.source === 'text') {
+  syncOverlayUI();
+
+  if (icon.source === 'text' || S.overlay.source === 'text') {
     syncStyleUI();
     elTextSpacing.value = String(S.textSpacing);
     document.getElementById('spacing-label')!.textContent = `${S.textSpacing > 0 ? '+' : ''}${S.textSpacing}`;
@@ -2812,6 +3197,9 @@ watchColorField('cp-icon', (hex) => {
   S.iconColor = hex;
   if (S.source === 'svg') updateSvgRegionControls();
 });
+watchColorField('cp-overlay', (hex) => {
+  S.overlay.color = hex;
+});
 watchColorField('cp-bg', (hex) => {
   S.bgColor = hex;
 });
@@ -2822,25 +3210,57 @@ watchColorField('cp-bg2', (hex) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // Android XML builders (vector sources: FA + Bootstrap + uploaded SVG)
 // ─────────────────────────────────────────────────────────────────────────────
-function buildForegroundXML(): string {
-  const [vbX, vbY, vbW, vbH] = S.viewBox.trim().split(/[,\s]+/).map(Number);
-  const safeDp = 72 * (S.iconScale / 100);
+/** One vector layer as a VectorDrawable <group> on the 108dp canvas.
+    Layer scale is a percent of the 72dp safe zone; offsets map the
+    100-unit composite canvas onto 108dp, matching the main icon. */
+function foregroundGroupXML(
+  paths: VectorPath[],
+  viewBox: string,
+  color: string,
+  scalePct: number,
+  offsetX: number,
+  offsetY: number,
+): string {
+  const [vbX, vbY, vbW, vbH] = viewBox.trim().split(/[,\s]+/).map(Number);
+  const safeDp = 72 * (scalePct / 100);
   const scale = safeDp / Math.max(vbW, vbH);
   const scaledW = vbW * scale,
     scaledH = vbH * scale;
   // Account for a non-zero viewBox origin before centering the artwork.
-  const tx = ((108 - scaledW) / 2 - vbX * scale).toFixed(4);
-  // Vertical offset: composite canvas units map 100 → 108dp
-  const ty = ((108 - scaledH) / 2 - vbY * scale + (S.iconOffsetY * 108) / 100).toFixed(4);
+  const tx = ((108 - scaledW) / 2 - vbX * scale + (offsetX * 108) / 100).toFixed(4);
+  const ty = ((108 - scaledH) / 2 - vbY * scale + (offsetY * 108) / 100).toFixed(4);
   const sc = scale.toFixed(6);
 
-  const pathEls = S.paths!
-    .map((p) => {
-      const alpha = p.opacity ? `\n        android:fillAlpha="${p.opacity}"` : '';
-      const fillType = p.fillRule === 'evenodd' ? `\n        android:fillType="evenOdd"` : '';
-      return `    <path\n        android:fillColor="${p.color ?? S.iconColor}"${alpha}${fillType}\n        android:pathData="${escapeXml(p.d)}"/>`;
+  const pathEls = paths
+    .map((path) => {
+      const alpha = path.opacity ? `\n        android:fillAlpha="${path.opacity}"` : '';
+      const fillType = path.fillRule === 'evenodd' ? `\n        android:fillType="evenOdd"` : '';
+      return `    <path\n        android:fillColor="${path.color ?? color}"${alpha}${fillType}\n        android:pathData="${escapeXml(path.d)}"/>`;
     })
     .join('\n');
+
+  return `    <group
+        android:translateX="${tx}"
+        android:translateY="${ty}"
+        android:scaleX="${sc}"
+        android:scaleY="${sc}">
+${pathEls}
+    </group>`;
+}
+
+function buildForegroundXML(): string {
+  const safeDp = 72 * (S.iconScale / 100);
+  const groups = [
+    foregroundGroupXML(S.paths!, S.viewBox, S.iconColor, S.iconScale, 0, S.iconOffsetY),
+  ];
+  const o = S.overlay;
+  const hasVectorOverlay = overlayActive() && overlayIsVector() && !!o.paths;
+  const overlayNote = hasVectorOverlay
+    ? `\n        Overlay: ${o.name} at ${o.scale}% scale, offset ${o.offsetX}% x / ${o.offsetY}% y, viewBox ${o.viewBox}.`
+    : '';
+  if (hasVectorOverlay) {
+    groups.push(foregroundGroupXML(o.paths!, o.viewBox, o.color, o.scale, o.offsetX, o.offsetY));
+  }
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <!-- Adaptive icon foreground — generated by s17 Labs Icon Maker -->
@@ -2854,15 +3274,9 @@ function buildForegroundXML(): string {
         Safe zone: center 72×72dp (18dp inset from each edge).
         Icon scale: ${S.iconScale}% — occupies ${safeDp.toFixed(1)}dp within the safe zone.
         Icon offset: ${S.iconOffsetY}% vertical.
-        Original viewBox: ${S.viewBox}
+        Original viewBox: ${S.viewBox}${overlayNote}
     -->
-    <group
-        android:translateX="${tx}"
-        android:translateY="${ty}"
-        android:scaleX="${sc}"
-        android:scaleY="${sc}">
-${pathEls}
-    </group>
+${groups.join('\n')}
 </vector>`;
 }
 
@@ -2918,8 +3332,10 @@ function buildColorsXML(): string {
 }
 
 function buildReadme(withMonochrome: boolean): string {
-  const isVector = isVectorSource(S.source);
+  const isVector = vectorExportAvailable();
   const isEmoji = S.source === 'noto' || S.source === 'twemoji';
+  const hasTextOverlay = overlayActive() && S.overlay.source === 'text';
+  const hasTextLayer = S.source === 'text' || hasTextOverlay;
   const srcLabel = {
     fa: 'Font Awesome',
     bi: 'Bootstrap Icons',
@@ -2930,7 +3346,7 @@ function buildReadme(withMonochrome: boolean): string {
   }[S.source];
 
   const monoSection = !isVector
-    ? `N/A — ${isEmoji ? 'emoji' : 'text'} sources do not produce VectorDrawable XML files.`
+    ? `N/A — ${hasTextOverlay && isVectorSource(S.source) ? 'a text overlay does' : `${isEmoji ? 'emoji' : 'text'} sources do`} not produce VectorDrawable XML files.`
     : withMonochrome
       ? `YES — <monochrome> element included in ic_launcher.xml and ic_launcher_round.xml.
    Android 13+ (API 33) will use this layer for Material You themed icons,
@@ -2949,24 +3365,28 @@ function buildReadme(withMonochrome: boolean): string {
   │   └── ic_launcher_foreground.xml   Foreground — explicit API 24+ copy
   └── values/
       └── colors.xml                   ic_launcher_background color resource`
-    : `  (No XML files — VectorDrawable adaptive icons require a vector source
-    (Font Awesome, Bootstrap, or uploaded SVG). PNG mipmaps are sufficient
-    for all Android versions.)`;
+    : `  (No XML files — VectorDrawable adaptive icons require vector artwork
+    for every layer (Font Awesome, Bootstrap, or uploaded SVG). PNG mipmaps
+    are sufficient for all Android versions.)`;
 
   const rasterNote = !isVector
-    ? `
-NOTE FOR ${isEmoji ? 'EMOJI' : 'TEXT'} ICONS
-  ${isEmoji ? 'Emoji sources (Noto, Twemoji)' : 'Text icons'} export PNG mipmaps only. Android's
-  VectorDrawable format does not support the ${isEmoji ? 'gradients and raster\n  references used in emoji SVGs' : 'text elements used in text icons'}. For full adaptive icon XML support
-  (API 26+ shape masking, Material You theming), use a vector
-  source (Font Awesome, Bootstrap, or uploaded SVG) instead.
-${isEmoji ? '' : `  Standalone SVG exports embed the "${S.fontFamily}" typeface, so they\n  render identically anywhere. PNG exports are fully rasterized.\n`}
+    ? `\nNOTE FOR ${isEmoji && !hasTextOverlay ? 'EMOJI' : 'TEXT'} ICONS
+  ${isEmoji && !hasTextOverlay ? 'Emoji sources (Noto, Twemoji)' : hasTextOverlay && isVectorSource(S.source) ? 'Icons with a text overlay' : 'Text icons'} export PNG mipmaps only. Android's
+  VectorDrawable format does not support the ${isEmoji && !hasTextOverlay ? 'gradients and raster\n  references used in emoji SVGs' : 'text elements used in text layers'}. For full adaptive icon XML support
+  (API 26+ shape masking, Material You theming), use vector
+  artwork (Font Awesome, Bootstrap, or uploaded SVG) for every layer.
+${hasTextLayer ? `  Standalone SVG exports embed the "${S.fontFamily}" typeface, so they\n  render identically anywhere. PNG exports are fully rasterized.\n` : ''}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `
     : '';
 
+
+  const overlayLine = overlayActive()
+    ? `  Overlay:           ${{ fa: 'Font Awesome', bi: 'Bootstrap Icons', text: 'Custom Text' }[S.overlay.source as 'fa' | 'bi' | 'text']} ${S.overlay.name} · ${S.overlay.color} · ${S.overlay.scale}% scale · offset ${signedPct(S.overlay.offsetX)} x, ${signedPct(S.overlay.offsetY)} y\n`
+    : '';
+
   const fontLine =
-    S.source === 'text'
+    hasTextLayer
       ? `  Font:              ${S.fontFamily} ${S.fontWeight}${S.fontItalic ? ' italic' : ''}${S.fontUnderline ? ' + underline' : ''}${S.textSpacing ? `, spacing ${S.textSpacing}` : ''}\n`
       : '';
 
@@ -2991,7 +3411,7 @@ ICON DETAILS
   Source:            ${srcLabel}
   Name / Text / Emoji / File: ${S.iconName}
   Icon color:        ${iconColorSummary}
-${fontLine}  Icon offset:       ${S.iconOffsetY}% vertical
+${overlayLine}${fontLine}  Icon offset:       ${S.iconOffsetY}% vertical
   Background:        ${S.bgType === 'gradient' ? `gradient ${S.bgColor} → ${S.bgColor2} @ ${S.bgAngle}°` : S.bgColor}${shapeNote}
   Icon scale:        ${S.iconScale}% of adaptive safe zone
   Material You:      ${monoSection}
@@ -3090,7 +3510,7 @@ async function exportAndroid(): Promise<void> {
     return;
   }
 
-  const isVector = isVectorSource(S.source);
+  const isVector = vectorExportAvailable();
   const withMonochrome = isVector && (document.getElementById('material-toggle') as HTMLInputElement).checked;
   const btn = document.getElementById('android-btn') as HTMLButtonElement;
   const progressWrap = document.getElementById('progress-wrap')!;
