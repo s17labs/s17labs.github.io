@@ -3655,6 +3655,40 @@ async function showAndroidPreview(densities: [string, number][]): Promise<void> 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Control tabs (Icon / Style / Export): one short column at a time, with
+// the preview pinned beside it. Standard tab pattern — arrow keys move,
+// Home/End jump, only the active tab is in the tab order.
+// ─────────────────────────────────────────────────────────────────────────────
+const panelTabs = [...document.querySelectorAll<HTMLButtonElement>('.panel-tab')];
+
+function selectTab(tab: HTMLButtonElement, focus = false): void {
+  for (const t of panelTabs) {
+    const on = t === tab;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
+  }
+  if (focus) tab.focus();
+}
+
+for (const tab of panelTabs) {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', (e) => {
+    const i = panelTabs.indexOf(tab);
+    let next: HTMLButtonElement | undefined;
+    if (e.key === 'ArrowRight') next = panelTabs[(i + 1) % panelTabs.length];
+    else if (e.key === 'ArrowLeft') next = panelTabs[(i - 1 + panelTabs.length) % panelTabs.length];
+    else if (e.key === 'Home') next = panelTabs[0];
+    else if (e.key === 'End') next = panelTabs[panelTabs.length - 1];
+    if (next) {
+      e.preventDefault();
+      selectTab(next, true);
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Init
 // ─────────────────────────────────────────────────────────────────────────────
 initColorPickers();
