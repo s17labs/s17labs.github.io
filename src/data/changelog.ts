@@ -13,6 +13,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    title: 'Icon Maker layout rework',
+    description:
+      'Icon Maker controls now sit in Icon, Style, and Export tabs beside a larger pinned preview. On phones the preview sits in its own zone with the options scrolling below it under a scroll indicator, and the tool description collapses to two lines until tapped.',
+    tool: { name: 'Icon Maker', href: '/tools/icon-maker/' },
+  },
+  {
+    date: '2026-12-20',
     title: 'Icon Maker mobile tab fix',
     description:
       'Fixed the Icon, Style, and Export tabs painting over the pinned preview while scrolling on phones, and gave the overlay source buttons the same provider icons as the main source picker.',

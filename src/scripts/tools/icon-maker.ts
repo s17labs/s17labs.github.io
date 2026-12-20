@@ -3655,10 +3655,10 @@ async function showAndroidPreview(densities: [string, number][]): Promise<void> 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Control tabs (Icon / Style / Export): one short column at a time, with
-// the preview pinned beside it. Standard tab pattern — arrow keys move,
-// Home/End jump, only the active tab is in the tab order.
+// Init
 // ─────────────────────────────────────────────────────────────────────────────
+// Control tabs (Icon / Style / Export), standard tab pattern:
+// arrow keys move, Home/End jump, only the active tab is tabbable.
 const panelTabs = [...document.querySelectorAll<HTMLButtonElement>('.panel-tab')];
 
 function selectTab(tab: HTMLButtonElement, focus = false): void {
@@ -3669,6 +3669,7 @@ function selectTab(tab: HTMLButtonElement, focus = false): void {
     t.tabIndex = on ? 0 : -1;
     document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
   }
+  document.querySelector('.controls-scroll')?.scrollTo({ top: 0 });
   if (focus) tab.focus();
 }
 
@@ -3688,8 +3689,50 @@ for (const tab of panelTabs) {
   });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Init
-// ─────────────────────────────────────────────────────────────────────────────
+// Mobile description is clamped to two lines; tap to expand it.
+// Scroll position thumb for the mobile options area.
+const controlsScroll = document.querySelector<HTMLElement>('.controls-scroll');
+const scrollThumb = document.querySelector<HTMLElement>('.scroll-thumb');
+function syncScrollThumb(): void {
+  if (!controlsScroll || !scrollThumb) return;
+  const { scrollTop, scrollHeight, clientHeight } = controlsScroll;
+  if (scrollHeight <= clientHeight) {
+    scrollThumb.style.display = 'none';
+    return;
+  }
+  scrollThumb.style.display = '';
+  const track = clientHeight - 8;
+  const thumbH = Math.max(28, (clientHeight / scrollHeight) * track);
+  const top = (scrollTop / (scrollHeight - clientHeight)) * (track - thumbH);
+  scrollThumb.style.height = `${thumbH}px`;
+  scrollThumb.style.transform = `translateY(${top}px)`;
+}
+controlsScroll?.addEventListener('scroll', syncScrollThumb, { passive: true });
+window.addEventListener('resize', syncScrollThumb);
+new MutationObserver(syncScrollThumb).observe(document.body, {
+  attributes: true,
+  attributeFilter: ['hidden'],
+  subtree: true,
+});
+syncScrollThumb();
+
+const toolDesc = document.querySelector<HTMLElement>('.tool-desc');
+if (toolDesc) {
+  toolDesc.setAttribute('role', 'button');
+  toolDesc.setAttribute('tabindex', '0');
+  toolDesc.setAttribute('aria-expanded', 'false');
+  const toggleDesc = () => {
+    const expanded = toolDesc.classList.toggle('expanded');
+    toolDesc.setAttribute('aria-expanded', String(expanded));
+  };
+  toolDesc.addEventListener('click', toggleDesc);
+  toolDesc.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleDesc();
+    }
+  });
+}
+
 initColorPickers();
 setPreset(128);

@@ -53,20 +53,19 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
       </div>
     </div>
 
-    <!-- Controls, split into tabs so the column stays short and the
-         sticky preview never scrolls out of view -->
+    <!-- Controls: underline tabs over flat sections -->
     <div class="controls-col">
       <div class="panel-tabs" role="tablist" aria-label="Icon Maker controls">
-        <button type="button" class="panel-tab active" role="tab" id="tab-icon" aria-controls="tabpanel-icon" aria-selected="true" data-tab="icon">Icon</button>
-        <button type="button" class="panel-tab" role="tab" id="tab-style" aria-controls="tabpanel-style" aria-selected="false" tabindex="-1" data-tab="style">Style</button>
-        <button type="button" class="panel-tab" role="tab" id="tab-export" aria-controls="tabpanel-export" aria-selected="false" tabindex="-1" data-tab="export">Export</button>
+        <button type="button" class="panel-tab active" role="tab" id="tab-icon" aria-controls="tabpanel-icon" aria-selected="true" data-tab="icon"><Icon name="icons" /> Icon</button>
+        <button type="button" class="panel-tab" role="tab" id="tab-style" aria-controls="tabpanel-style" aria-selected="false" tabindex="-1" data-tab="style"><Icon name="palette" /> Style</button>
+        <button type="button" class="panel-tab" role="tab" id="tab-export" aria-controls="tabpanel-export" aria-selected="false" tabindex="-1" data-tab="export"><Icon name="download" /> Export</button>
       </div>
-
-      <div class="tab-panel" role="tabpanel" id="tabpanel-icon" aria-labelledby="tab-icon" data-tab-panel="icon">
+      <div class="controls-scroll-wrap">
+      <div class="controls-scroll">
+      <div class="tab-panel" role="tabpanel" tabindex="0" id="tabpanel-icon" aria-labelledby="tab-icon">
       <!-- Icon panel -->
       <div class="panel">
         <div class="panel-header-row icon-panel-header">
-          <h2 class="panel-title">Icon</h2>
           <a
             class="link-secondary-permanent"
             data-icon-lookup="fa"
@@ -253,12 +252,12 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
         </div>
       </div>
 
-      </div>
 
-      <div class="tab-panel" role="tabpanel" id="tabpanel-style" aria-labelledby="tab-style" data-tab-panel="style" hidden>
+      </div>
+      <div class="tab-panel" role="tabpanel" tabindex="0" id="tabpanel-style" aria-labelledby="tab-style" hidden>
       <!-- Colors panel -->
       <div class="panel">
-        <h2 class="panel-title">Colors</h2>
+        <h2 class="panel-title">Background</h2>
         <div class="color-row">
           <ColorField id="cp-icon" label="Icon Color" value="#ffffff">
             <span class="cp-fa-only" id="cp-fa-only-note">Emoji use their own colors</span>
@@ -294,7 +293,7 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
 
       <!-- Shape + scale -->
       <div class="panel">
-        <h2 class="panel-title">Background Shape</h2>
+        <h2 class="panel-title">Shape &amp; Scale</h2>
         <div class="shape-row">
           <button type="button" class="shape-btn" data-shape="none" aria-pressed="false">
             <span class="shape-icon none"></span>
@@ -325,12 +324,11 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
         </div>
       </div>
 
-      </div>
 
-      <div class="tab-panel" role="tabpanel" id="tabpanel-export" aria-labelledby="tab-export" data-tab-panel="export" hidden>
+      </div>
+      <div class="tab-panel" role="tabpanel" tabindex="0" id="tabpanel-export" aria-labelledby="tab-export" hidden>
       <!-- Export -->
       <div class="panel">
-        <h2 class="panel-title">Export</h2>
 
         <span class="group-label" style="display:block;margin-bottom:0.45rem;">Resolution Presets</span>
         <div class="preset-grid">
@@ -394,6 +392,9 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
           <div class="progress-label" id="progress-label" role="status" aria-live="polite">Preparing…</div>
         </div>
       </div>
+      </div>
+      </div>
+      <div class="scroll-indicator" aria-hidden="true"><div class="scroll-thumb"></div></div>
       </div>
     </div>
   </div>
