@@ -20,6 +20,7 @@
 .icon-panel-header {
   font-size: 0.8rem;
   min-height: 1lh;
+  justify-content: flex-end;
 }
 
 /* Only show errors when there is a message to display. */
@@ -28,13 +29,27 @@
   display: none;
 }
 
-/* Workspace */
+/* Workspace, IconKitchen-style sections: big preview panel on the
+   left, dense options sidebar on the right. Preview is first in the
+   DOM so it leads on phones. */
 .workspace {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 1.5rem;
   align-items: start;
+}
+
+.workspace .preview-panel {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.workspace .controls-col {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
 }
 
 /* Preview: pinned under the top bar so scrolling the controls never
@@ -81,6 +96,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+#preview-container svg.live {
+  width: 232px !important;
+  height: 232px !important;
 }
 
 .preview-meta {
@@ -167,99 +187,132 @@
   height: 1.6rem;
 }
 
-/* Controls */
+/* Controls sidebar: flat sections, no cards, no tabs. One scrolling
+   column beside the pinned preview. */
 .controls-col {
   display: flex;
   flex-direction: column;
+  gap: 1.1rem;
 }
 
-/* Control tabs, browser-style: a connected strip where the active tab
-   is taller, shares the sheet's background, and merges into it below,
-   while inactive tabs sit recessed and darker. */
-.panel-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-items: end;
-  padding: 0 0.75rem;
-  position: sticky;
-  top: calc(3.75rem + 1rem);
-  z-index: 6;
-  /* Solid backing so scrolled controls don't show through above the strip. */
-  background: var(--primary);
-  box-shadow: 0 -1rem 0 0 var(--primary);
-}
-
-.panel-tab {
-  position: relative;
-  padding: 0.5rem 0.25rem 0.55rem;
-  margin-top: 0.45rem;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-bottom: none;
-  border-radius: 10px 10px 0 0;
-  color: var(--secondary-text);
-  font-family: Aldrich, sans-serif;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    background-color var(--t),
-    color var(--t);
-}
-
-/* Hairline separators between inactive tabs, like a browser tab strip. */
-.panel-tab + .panel-tab {
-  border-left-color: transparent;
-}
-
-.panel-tab:hover {
-  background: var(--surface-3);
-  color: var(--primary-text);
-}
-
-.panel-tab.active {
-  margin-top: 0;
-  padding-top: 0.72rem;
-  padding-bottom: 0.78rem;
-  background: var(--surface-1);
-  border-color: var(--border);
-  color: var(--primary-text);
-  z-index: 2;
-}
-
-/* Accent line along the active tab's top edge. */
-.panel-tab.active::before {
-  content: '';
-  position: absolute;
-  inset: -1px 10px auto;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-
-/* The sheet the active tab merges into. Inner panels flatten into
-   sections of the sheet instead of nested cards. */
-.tab-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1.4rem;
-  margin-top: -1px;
-  padding: 1.25rem;
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.workspace .tab-panel .panel {
+.workspace .controls-col .panel {
   background: transparent;
   border: none;
   padding: 0;
 }
 
-.workspace .tab-panel .panel + .panel {
-  border-top: 1px solid var(--border);
-  padding-top: 1.4rem;
+.workspace .controls-col .panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  margin-bottom: 0.9rem;
+}
+
+
+.workspace .controls-col .panel-header-row .panel-title {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+/* Underline tabs with icons, MUI / Material secondary style. */
+.panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 0.25rem 0.7rem;
+  margin-bottom: -1px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius) var(--radius) 0 0;
+  color: var(--secondary-text);
+  font-family: Aldrich, sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color var(--t),
+    border-color var(--t),
+    background-color var(--t);
+}
+
+.panel-tab svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.panel-tab:hover {
+  color: var(--primary-text);
+  background: var(--surface-2);
+}
+
+.panel-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.panel-tab.active {
+  border-bottom-color: var(--accent);
+  color: var(--primary-text);
+}
+
+.panel-tab.active svg {
+  color: var(--accent);
+}
+
+.controls-scroll {
+  min-width: 0;
+}
+
+.controls-scroll-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.scroll-indicator {
+  display: none;
+}
+
+/* Bigger tap targets without changing the look: padded link, and
+   sliders keep a thin track but a 24px hit area. */
+.icon-panel-header a {
+  padding-block: 0.4rem;
+}
+
+.workspace input[type='range'] {
+  height: 24px;
+  padding-block: 10px;
+  background-clip: content-box;
+}
+
+.workspace input[type='range']:focus-visible {
+  outline-offset: 2px;
+}
+
+/* Focus outlines sit on the border inside the scroll area instead of
+   offset outside it, where the scroll container clips them. */
+.workspace input:focus-visible,
+.workspace button:focus-visible,
+.workspace select:focus-visible,
+.workspace textarea:focus-visible {
+  outline-offset: 0;
+}
+
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
 }
 
 .tab-panel[hidden] {
@@ -298,6 +351,14 @@
   font-size: 1rem;
   line-height: 1;
   display: inline-flex;
+  padding: 0.1rem 0;
+}
+
+.source-btn .src-ico svg {
+  display: block;
+  width: 1.15em;
+  height: 1.15em;
+  overflow: visible;
 }
 
 .source-btn .src-lbl {
@@ -324,8 +385,24 @@ input.text-input {
 
 .overlay-source-row {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.4rem;
+}
+
+.workspace .overlay-source-btn {
+  min-height: 44px;
+  padding: 0.35rem 0.15rem;
+  gap: 0.15rem;
+}
+
+.workspace .overlay-source-btn .src-ico {
+  font-size: 0.85rem;
+}
+
+.workspace .overlay-source-btn .src-lbl {
+  font-size: 0.56rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 #overlay-fields {
@@ -1129,6 +1206,12 @@ input.text-input {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .workspace .preview-panel,
+  .workspace .controls-col {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
   .workspace > * {
     min-width: 0;
   }
@@ -1149,6 +1232,91 @@ input.text-input {
     min-height: 0;
   }
 
+  /* Description stays, but clamped to two smaller lines so it stops
+     eating the first screen. */
+  .tool-desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    margin-bottom: 1rem;
+    cursor: pointer;
+  }
+
+  .tool-desc.expanded {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+
+  /* Options get their own scroll area below the pinned preview, so
+     they never slide underneath it. Height leaves room for the top
+     bar, the compact preview, and the workspace gap. A full divider
+     separates the preview zone from the scrolling options. */
+  .workspace .controls-col {
+    padding-top: 0.35rem;
+    gap: 0.5rem;
+    position: relative;
+  }
+
+  .workspace .controls-scroll {
+    max-height: calc(100dvh - 3.75rem - 13.5rem - 1.25rem - 3.6rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    padding: 0.25rem;
+  }
+
+  .workspace .controls-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .workspace .controls-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .workspace .controls-scroll::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+  }
+
+  /* Always-visible scroll position thumb; native overlay scrollbars
+     hide until touched, so position would be invisible otherwise. */
+  .scroll-indicator {
+    display: block;
+    position: absolute;
+    top: 0.25rem;
+    right: -0.45rem;
+    bottom: 0.25rem;
+    width: 4px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    pointer-events: none;
+  }
+
+  .scroll-thumb {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-radius: 999px;
+    background: var(--secondary-text);
+    opacity: 0.65;
+  }
+
+  /* Divider runs edge to edge, past the page column padding. */
+  .workspace .controls-col::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
   #preview-container svg.live {
     width: 112px !important;
     height: 112px !important;
@@ -1158,11 +1326,4 @@ input.text-input {
     display: none !important;
   }
 
-  /* Only the preview pins on phones. The tab strip scrolls under it:
-     z-index must reset too, since as a flex item it applies even when
-     static and would paint the tabs over the pinned preview. */
-  .panel-tabs {
-    position: static;
-    z-index: auto;
-  }
 }
