@@ -26,7 +26,10 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
     <div class="panel preview-panel">
       <div class="panel-header-row">
         <h2 class="panel-title">Preview</h2>
-        <button type="button" class="btn-sm" id="open-icon-btn">Open SVG</button>
+        <span class="preview-actions">
+          <button type="button" class="btn-sm" id="share-btn" disabled title="Copy a link that carries the whole design. Uploaded SVG artwork cannot travel in a link."><Icon name="share-nodes" /> Share</button>
+          <button type="button" class="btn-sm" id="open-icon-btn"><Icon name="folder-open" /> Open SVG</button>
+        </span>
         <input type="file" id="open-icon-input" accept=".svg,image/svg+xml" hidden />
       </div>
       <div class="status-msg error" id="open-icon-error" role="alert" aria-atomic="true"></div>
@@ -330,7 +333,6 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
       <div class="tab-panel" role="tabpanel" tabindex="0" id="tabpanel-export" aria-labelledby="tab-export" hidden>
       <!-- Export -->
       <div class="panel">
-
         <span class="group-label" style="display:block;margin-bottom:0.45rem;">Resolution Presets</span>
         <div class="preset-grid">
           <button type="button" class="preset-btn" aria-pressed="false">16px</button>

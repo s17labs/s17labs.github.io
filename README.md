@@ -38,7 +38,7 @@ All tools process your data in the browser — files are never uploaded. The sit
 
 - **[Icon Maker](https://s17labs.github.io/tools/icon-maker/).** Create icons from Font Awesome, Bootstrap Icons, text, emoji, or SVG artwork. Export SVG, PNG, Android VectorDrawable, or a full Android launcher package.
   **Upload SVG** supports filled artwork and lets you recolor individual paths and regions that can be separated. These colors are preserved in SVG, PNG, and VectorDrawable exports. Paths and regions without a custom color inherit Icon Color, which you can edit again after resetting their custom colors.
-  **Overlay Layer** adds a second Font Awesome or Bootstrap glyph, or custom text, on top of the main icon with its own color, scale, and position. A glyph overlay is included in the Android VectorDrawable; a text overlay exports as PNG only.
+  **Share** beside Preview puts the whole design in the URL for sharing. **Overlay Layer** adds a second Font Awesome or Bootstrap glyph, or custom text, on top of the main icon with its own color, scale, and position. A glyph overlay is included in the Android VectorDrawable; a text overlay exports as PNG only.
   **Open SVG** beside Preview reopens an Icon Maker export so you can edit its artwork, colors, background, scale, offset, and overlay layer. New SVG exports retain the original source and hidden color settings.
   Bundled emoji are available locally, with a CDN used for other available emoji artwork.
 - **[Image Resizer](https://s17labs.github.io/tools/image-resizer/).** Resize batches of images with optional aspect ratio locking. Outputs are capped at 8000 px per side and 33.2 MP per image, with a clear error when a target is too large.
