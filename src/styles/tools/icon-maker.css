@@ -17,9 +17,10 @@
   margin-bottom: 0;
 }
 
-.icon-panel-header {
+.workspace .icon-panel-header {
   font-size: 0.8rem;
-  min-height: 1lh;
+  align-items: center;
+  margin-bottom: 0.55rem;
 }
 
 /* Only show errors when there is a message to display. */
@@ -105,7 +106,7 @@
 
 .preview-panel .panel-header-row {
   width: 100%;
-  min-height: 1.5rem;
+  min-height: 2rem;
   margin-bottom: 0;
 }
 
@@ -323,7 +324,7 @@
 /* Bigger tap targets without changing the look: padded link, and
    sliders keep a thin track but a 24px hit area. */
 .icon-panel-header a {
-  padding-block: 0.4rem;
+  padding-block: 0.15rem;
 }
 
 .workspace input[type='range'] {
@@ -409,9 +410,13 @@
 
 /* text icon input (bold, letter-spaced) */
 input.text-input {
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  font-family: Verdana, sans-serif;
+  font-family: 'Courier New', monospace;
+}
+
+input.text-input::placeholder {
+  font-family: 'Courier New', monospace;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
 /* ── Overlay layer ── */
