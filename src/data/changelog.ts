@@ -12,6 +12,13 @@ export interface ChangelogEntry {
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-23',
+    title: 'Icon Maker shareable design links',
+    description:
+      'Share beside the Icon Maker preview puts the whole design in the URL, so opening the link restores the icon, overlay, colors, and layout.',
+    tool: { name: 'Icon Maker', href: '/tools/icon-maker/' },
+  },
+  {
     date: '2026-12-20',
     title: 'Icon Maker layout rework',
     description:

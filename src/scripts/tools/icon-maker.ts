@@ -5,6 +5,7 @@ import { announce, downloadBlob, normalizeHex, svgTextToPngBlob } from './lib';
 import { initColorPickers, setColorPickerValue } from './color-picker';
 import { paintRangeFill } from '../range-fill';
 import { LOCAL_EMOJI } from './emoji-assets';
+import { decodeDesign, encodeDesign, type ShareDesign } from './icon-maker-share';
 import {
   layerBox,
   parseOverlaySettings,
@@ -1843,6 +1844,9 @@ function render(): void {
   const loading = document.getElementById('preview-loading')!;
   const meta = document.getElementById('preview-meta')!;
   const old = container.querySelector('svg.live');
+
+  const shareBtn = document.getElementById('share-btn') as HTMLButtonElement | null;
+  if (shareBtn) shareBtn.disabled = !S.valid;
 
   if (!S.valid) {
     placeholder.style.display = '';
@@ -3734,5 +3738,100 @@ if (toolDesc) {
   });
 }
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shareable design links (#d=… in the hash)
+// ─────────────────────────────────────────────────────────────────────────────
+function currentDesign(): ShareDesign {
+  return {
+    v: 1,
+    source: S.source,
+    name: S.source === 'text' ? S.textValue : S.iconName,
+    iconColor: S.iconColor,
+    bgColor: S.bgColor,
+    bgColor2: S.bgColor2,
+    bgType: S.bgType,
+    bgAngle: S.bgAngle,
+    bgShape: S.bgShape,
+    scale: S.iconScale,
+    offsetY: S.iconOffsetY,
+    fontFamily: S.fontFamily,
+    fontWeight: S.fontWeight,
+    fontItalic: S.fontItalic,
+    fontUnderline: S.fontUnderline,
+    textSpacing: S.textSpacing,
+    overlay: S.overlay.source !== 'none' && S.overlay.name
+      ? {
+          source: S.overlay.source,
+          name: S.overlay.name,
+          color: S.overlay.color,
+          scale: S.overlay.scale,
+          offsetX: S.overlay.offsetX,
+          offsetY: S.overlay.offsetY,
+        }
+      : undefined,
+  };
+}
+
+const elShareBtn = document.getElementById('share-btn') as HTMLButtonElement;
+const shareBtnHtml = elShareBtn.innerHTML;
+elShareBtn.addEventListener('click', async () => {
+  if (S.source === 'svg') {
+    announce('Uploaded SVG artwork cannot be shared in a link.');
+    return;
+  }
+  const url = `${location.origin}${location.pathname}#d=${encodeDesign(currentDesign())}`;
+  history.replaceState(null, '', url);
+  try {
+    await navigator.clipboard.writeText(url);
+    announce('Design link copied.');
+    elShareBtn.innerHTML = '<svg viewBox="0 0 448 512" aria-hidden="true"><path fill="currentColor" d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg> Copied';
+  } catch {
+    announce('Design link is in the address bar.');
+    elShareBtn.textContent = 'In address bar';
+  }
+  setTimeout(() => (elShareBtn.innerHTML = shareBtnHtml), 2400);
+});
+
+function restoreSharedDesign(): void {
+  const d = decodeDesign(location.hash);
+  if (!d) return;
+  setSource(d.source as IconSource);
+  Object.assign(S, {
+    iconColor: d.iconColor,
+    bgColor: d.bgColor,
+    bgColor2: d.bgColor2,
+    iconScale: d.scale,
+    iconOffsetY: d.offsetY,
+  });
+  if (d.fontFamily) setTextFont(d.fontFamily);
+  if (d.fontWeight) S.fontWeight = d.fontWeight;
+  S.fontItalic = !!d.fontItalic;
+  S.fontUnderline = !!d.fontUnderline;
+  S.textSpacing = d.textSpacing ?? 0;
+  setColorPickerValue(elIconColorField, S.iconColor);
+  setColorPickerValue(document.getElementById('cp-bg')!, S.bgColor);
+  setColorPickerValue(document.getElementById('cp-bg2')!, S.bgColor2);
+  setBgType(d.bgType);
+  setBgAngle(d.bgAngle);
+  setShape(d.bgShape);
+  elIconScale.value = String(S.iconScale);
+  elIconOffset.value = String(S.iconOffsetY);
+  document.getElementById('size-label')!.textContent = `${S.iconScale}%`;
+  document.getElementById('offset-label')!.textContent = signedPct(S.iconOffsetY);
+  syncStyleUI();
+  elTextSpacing.value = String(S.textSpacing);
+  if (d.overlay) {
+    setOverlaySource(d.overlay.source as OverlaySource);
+    Object.assign(S.overlay, d.overlay);
+    syncOverlayUI();
+    elOverlayInput.value = d.overlay.name;
+    handleOverlayInput();
+  }
+  elIconInput.value = d.name;
+  handleIconInput();
+}
+
 initColorPickers();
 setPreset(128);
+restoreSharedDesign();

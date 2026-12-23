@@ -53,3 +53,29 @@ test('parseOverlaySettings rejects anything malformed', () => {
     assert.equal(parseOverlaySettings(bad), null, JSON.stringify(bad));
   }
 });
+
+import { decodeDesign, encodeDesign } from '../src/scripts/tools/icon-maker-share.ts';
+
+test('share design round-trips through the URL hash', () => {
+  const design = {
+    v: 1 as const,
+    source: 'bi',
+    name: 'archive-fill',
+    iconColor: '#bc4b26',
+    bgColor: '#fff3d9',
+    bgColor2: '#f2d492',
+    bgType: 'gradient',
+    bgAngle: 90,
+    bgShape: 'square',
+    scale: 70,
+    offsetY: 0,
+    overlay: { source: 'bi', name: 'star-fill', color: '#0f766e', scale: 26, offsetX: 24, offsetY: 24 },
+  };
+  assert.deepEqual(decodeDesign('#d=' + encodeDesign(design)), design);
+});
+
+test('decodeDesign rejects malformed hashes', () => {
+  assert.equal(decodeDesign(''), null);
+  assert.equal(decodeDesign('#d=!!!'), null);
+  assert.equal(decodeDesign('#d=' + encodeDesign({ v: 1, source: 'svg' } as never)), null);
+});
