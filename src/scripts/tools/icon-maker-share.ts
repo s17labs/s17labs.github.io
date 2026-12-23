@@ -13,6 +13,10 @@ export interface ShareDesign {
   bgShape: string;
   scale: number;
   offsetY: number;
+  offsetX?: number;
+  rotation?: number;
+  flipX?: boolean;
+  flipY?: boolean;
   fontFamily?: string;
   fontWeight?: number;
   fontItalic?: boolean;
@@ -77,6 +81,12 @@ export function decodeDesign(hash: string): ShareDesign | null {
       scale,
       offsetY,
     };
+    const ox2 = num(d.offsetX, -50, 50);
+    if (ox2 !== null) out.offsetX = ox2;
+    const rot = num(d.rotation, -180, 180);
+    if (rot !== null) out.rotation = rot;
+    if (typeof d.flipX === 'boolean') out.flipX = d.flipX;
+    if (typeof d.flipY === 'boolean') out.flipY = d.flipY;
     if (typeof d.fontFamily === 'string' && d.fontFamily.length <= 64) out.fontFamily = d.fontFamily;
     const fw = num(d.fontWeight, 100, 900);
     if (fw !== null) out.fontWeight = fw;

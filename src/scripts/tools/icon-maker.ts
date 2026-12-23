@@ -101,9 +101,13 @@ const S = {
   fontUnderline: false,
   textSpacing: 0, // letter-spacing in inner text-viewport units
   ...DEFAULT_ICON_COLORS,
-  bgShape: 'circle',
+  bgShape: 'square',
   iconScale: 70,
   iconOffsetY: 0, // vertical icon offset in canvas units (− up · + down)
+  iconOffsetX: 0,
+  iconRotation: 0,
+  flipX: false,
+  flipY: false,
   // Vector specific (FA + Bootstrap)
   paths: null as VectorPath[] | null,
   viewBox: '0 0 512 512',
@@ -1795,7 +1799,7 @@ function textLayerEl(
 function buildSVG(shapeOverride?: string): string {
   const shape = shapeOverride ?? S.bgShape;
   const { iconColor, bgColor, iconScale } = S;
-  const mainBox = layerBox(iconScale, 0, S.iconOffsetY);
+  const mainBox = layerBox(iconScale, S.iconOffsetX, S.iconOffsetY);
   const rx = shape === 'circle' ? 50 : shape === 'rounded' ? 14 : 0;
   let bgEl = '';
   if (shape !== 'none') {
@@ -1813,13 +1817,19 @@ function buildSVG(shapeOverride?: string): string {
   let iconEl = '';
 
   if (isVectorSource(S.source) && S.paths) {
-    iconEl = vectorLayerEl(S.paths, S.viewBox, iconColor, iconScale, 0, S.iconOffsetY);
+    iconEl = vectorLayerEl(S.paths, S.viewBox, iconColor, iconScale, S.iconOffsetX, S.iconOffsetY);
   } else if (S.source === 'text' && S.textValue) {
-    iconEl = textLayerEl(S.textValue, iconColor, iconScale, 0, S.iconOffsetY);
+    iconEl = textLayerEl(S.textValue, iconColor, iconScale, S.iconOffsetX, S.iconOffsetY);
   } else if ((S.source === 'noto' || S.source === 'twemoji') && S.emojiUri) {
     // Embed the resolved emoji (bundled SVG or canvas-rendered PNG) as an
     // image — preserves all colors and gradients through every export path.
     iconEl = `<image x="${mainBox.x}" y="${mainBox.y}" width="${mainBox.size}" height="${mainBox.size}" href="${S.emojiUri}" preserveAspectRatio="xMidYMid meet"/>`;
+  }
+
+  if (iconEl && (S.iconRotation || S.flipX || S.flipY)) {
+    const cx = mainBox.x + mainBox.size / 2;
+    const cy = mainBox.y + mainBox.size / 2;
+    iconEl = `<g transform="translate(${cx} ${cy}) rotate(${S.iconRotation}) scale(${S.flipX ? -1 : 1} ${S.flipY ? -1 : 1}) translate(${-cx} ${-cy})">${iconEl}</g>`;
   }
 
   let overlayEl = '';
@@ -2632,6 +2642,47 @@ elIconOffset.addEventListener('input', () => {
   render();
 });
 
+const elIconOffsetX = document.getElementById('icon-offset-x') as HTMLInputElement;
+const elIconRotation = document.getElementById('icon-rotation') as HTMLInputElement;
+
+function syncTransformUI(): void {
+  elIconOffsetX.value = String(S.iconOffsetX);
+  elIconOffset.value = String(S.iconOffsetY);
+  elIconRotation.value = String(S.iconRotation);
+  document.getElementById('offset-x-label')!.textContent = signedPct(S.iconOffsetX);
+  document.getElementById('offset-label')!.textContent = signedPct(S.iconOffsetY);
+  document.getElementById('rotation-label')!.textContent = `${S.iconRotation}°`;
+  for (const [id, on] of [['flip-x-btn', S.flipX], ['flip-y-btn', S.flipY]] as const) {
+    const b = document.getElementById(id)!;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+}
+
+elIconOffsetX.addEventListener('input', () => {
+  S.iconOffsetX = Number(elIconOffsetX.value);
+  document.getElementById('offset-x-label')!.textContent = signedPct(S.iconOffsetX);
+  render();
+});
+
+elIconRotation.addEventListener('input', () => {
+  S.iconRotation = Number(elIconRotation.value);
+  document.getElementById('rotation-label')!.textContent = `${S.iconRotation}°`;
+  render();
+});
+
+document.getElementById('flip-x-btn')!.addEventListener('click', () => {
+  S.flipX = !S.flipX;
+  syncTransformUI();
+  render();
+});
+
+document.getElementById('flip-y-btn')!.addEventListener('click', () => {
+  S.flipY = !S.flipY;
+  syncTransformUI();
+  render();
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Background fill: solid vs gradient + gradient angle
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2778,6 +2829,7 @@ async function buildEditableSVG(): Promise<string> {
     bgColor2: S.bgColor2,
     bgType: S.bgType,
     bgAngle: S.bgAngle,
+    transform: { offsetX: S.iconOffsetX, offsetY: S.iconOffsetY, rotation: S.iconRotation, flipX: S.flipX, flipY: S.flipY },
     regions: S.source === 'svg'
       ? S.paths?.map(({ color, label }) => ({ custom: !!color, label }))
       : undefined,
@@ -3224,6 +3276,9 @@ function foregroundGroupXML(
   scalePct: number,
   offsetX: number,
   offsetY: number,
+  rotation = 0,
+  flipX = false,
+  flipY = false,
 ): string {
   const [vbX, vbY, vbW, vbH] = viewBox.trim().split(/[,\s]+/).map(Number);
   const safeDp = 72 * (scalePct / 100);
@@ -3243,11 +3298,18 @@ function foregroundGroupXML(
     })
     .join('\n');
 
+  const pivotX = (54 + (offsetX * 108) / 100).toFixed(4);
+  const pivotY = (54 + (offsetY * 108) / 100).toFixed(4);
+  const rot = rotation ? `\n        android:rotation="${rotation}"\n        android:pivotX="${pivotX}"\n        android:pivotY="${pivotY}"` : '';
+  const sx = flipX ? `-${sc}` : sc;
+  const sy = flipY ? `-${sc}` : sc;
+  const flipTx = flipX ? (108 + (offsetX * 108) / 50 - Number(tx)).toFixed(4) : tx;
+  const flipTy = flipY ? (108 + (offsetY * 108) / 50 - Number(ty)).toFixed(4) : ty;
   return `    <group
-        android:translateX="${tx}"
-        android:translateY="${ty}"
-        android:scaleX="${sc}"
-        android:scaleY="${sc}">
+        android:translateX="${flipTx}"
+        android:translateY="${flipTy}"
+        android:scaleX="${sx}"
+        android:scaleY="${sy}">${rot}
 ${pathEls}
     </group>`;
 }
@@ -3255,7 +3317,7 @@ ${pathEls}
 function buildForegroundXML(): string {
   const safeDp = 72 * (S.iconScale / 100);
   const groups = [
-    foregroundGroupXML(S.paths!, S.viewBox, S.iconColor, S.iconScale, 0, S.iconOffsetY),
+    foregroundGroupXML(S.paths!, S.viewBox, S.iconColor, S.iconScale, S.iconOffsetX, S.iconOffsetY, S.iconRotation, S.flipX, S.flipY),
   ];
   const o = S.overlay;
   const hasVectorOverlay = overlayActive() && overlayIsVector() && !!o.paths;
@@ -3755,6 +3817,10 @@ function currentDesign(): ShareDesign {
     bgShape: S.bgShape,
     scale: S.iconScale,
     offsetY: S.iconOffsetY,
+    offsetX: S.iconOffsetX,
+    rotation: S.iconRotation,
+    flipX: S.flipX,
+    flipY: S.flipY,
     fontFamily: S.fontFamily,
     fontWeight: S.fontWeight,
     fontItalic: S.fontItalic,
@@ -3803,6 +3869,10 @@ function restoreSharedDesign(): void {
     bgColor2: d.bgColor2,
     iconScale: d.scale,
     iconOffsetY: d.offsetY,
+    iconOffsetX: d.offsetX ?? 0,
+    iconRotation: d.rotation ?? 0,
+    flipX: !!d.flipX,
+    flipY: !!d.flipY,
   });
   if (d.fontFamily) setTextFont(d.fontFamily);
   if (d.fontWeight) S.fontWeight = d.fontWeight;
@@ -3816,9 +3886,8 @@ function restoreSharedDesign(): void {
   setBgAngle(d.bgAngle);
   setShape(d.bgShape);
   elIconScale.value = String(S.iconScale);
-  elIconOffset.value = String(S.iconOffsetY);
   document.getElementById('size-label')!.textContent = `${S.iconScale}%`;
-  document.getElementById('offset-label')!.textContent = signedPct(S.iconOffsetY);
+  syncTransformUI();
   syncStyleUI();
   elTextSpacing.value = String(S.textSpacing);
   if (d.overlay) {
