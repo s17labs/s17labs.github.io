@@ -11,7 +11,13 @@ export interface ChangelogEntry {
 /** Recent, shipped changes — newest first. Derived from the repo history and
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
-  {
+    {
+    date: '2026-12-23',
+    title: 'Icon Maker source spacing',
+    description:
+      'Tighter Icon section header spacing in the Icon Maker, and all source inputs share the same font.',
+  },
+{
     date: '2026-12-23',
     title: 'Icon Maker shareable design links',
     description:
