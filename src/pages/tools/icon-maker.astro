@@ -303,7 +303,7 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
             <span class="shape-icon none"></span>
             None
           </button>
-          <button type="button" class="shape-btn active" data-shape="circle" aria-pressed="true">
+          <button type="button" class="shape-btn" data-shape="circle" aria-pressed="false">
             <span class="shape-icon circle"></span>
             Circle
           </button>
@@ -311,7 +311,7 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
             <span class="shape-icon rounded"></span>
             Rounded
           </button>
-          <button type="button" class="shape-btn" data-shape="square" aria-pressed="false">
+          <button type="button" class="shape-btn active" data-shape="square" aria-pressed="true">
             <span class="shape-icon square"></span>
             Square
           </button>
@@ -322,9 +322,23 @@ const fontAwesomeLookupUrl = 'https://fontawesome.com/search?ic=free-collection'
           <input type="range" id="icon-scale" min="20" max="120" value="70" />
         </div>
         <div class="field">
-          <label for="icon-offset">Icon Offset — <span id="offset-label">0%</span></label>
+          <label for="icon-offset-x">Icon Offset X — <span id="offset-x-label">0%</span></label>
+          <input type="range" id="icon-offset-x" min="-50" max="50" value="0" />
+        </div>
+        <div class="field">
+          <label for="icon-offset">Icon Offset Y — <span id="offset-label">0%</span></label>
           <input type="range" id="icon-offset" min="-50" max="50" value="0" />
-          <div class="font-note">− moves up · + moves down</div>
+        </div>
+        <div class="field">
+          <label for="icon-rotation">Icon Rotation — <span id="rotation-label">0°</span></label>
+          <input type="range" id="icon-rotation" min="-180" max="180" value="0" />
+        </div>
+        <div class="field">
+          <span class="group-label">Flip</span>
+          <div class="flip-row">
+            <button type="button" class="btn-sm flip-btn" id="flip-x-btn" aria-pressed="false">Horizontal</button>
+            <button type="button" class="btn-sm flip-btn" id="flip-y-btn" aria-pressed="false">Vertical</button>
+          </div>
         </div>
       </div>
 

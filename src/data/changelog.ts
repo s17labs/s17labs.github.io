@@ -11,7 +11,13 @@ export interface ChangelogEntry {
 /** Recent, shipped changes — newest first. Derived from the repo history and
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
-    {
+      {
+    date: '2026-12-23',
+    title: 'Icon Maker transform controls',
+    description:
+      'The Icon Maker now has horizontal offset, rotation, and horizontal/vertical flip for the main icon, carried in share links and exports.',
+  },
+{
     date: '2026-12-23',
     title: 'Icon Maker source spacing',
     description:

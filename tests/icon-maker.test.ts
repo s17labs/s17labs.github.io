@@ -69,6 +69,10 @@ test('share design round-trips through the URL hash', () => {
     bgShape: 'square',
     scale: 70,
     offsetY: 0,
+    offsetX: -12,
+    rotation: 30,
+    flipX: true,
+    flipY: false,
     overlay: { source: 'bi', name: 'star-fill', color: '#0f766e', scale: 26, offsetX: 24, offsetY: 24 },
   };
   assert.deepEqual(decodeDesign('#d=' + encodeDesign(design)), design);
