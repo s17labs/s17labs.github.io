@@ -341,9 +341,7 @@
 }
 
 .workspace input[type='range'] {
-  height: 24px;
-  padding-block: 10px;
-  background-clip: content-box;
+  margin-block: 0;
 }
 
 .workspace input[type='range']:focus-visible {
