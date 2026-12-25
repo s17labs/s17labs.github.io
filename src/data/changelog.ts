@@ -11,6 +11,12 @@ export interface ChangelogEntry {
 /** Recent, shipped changes — newest first. Derived from the repo history and
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: '2026-12-25',
+    title: 'Slider tracks and tap targets',
+    description:
+      'Slider tracks across the tools now have properly rounded ends and a bigger tap area, and footer and changelog links are easier to tap.',
+  },
       {
     date: '2026-12-23',
     title: 'Icon Maker transform controls',
