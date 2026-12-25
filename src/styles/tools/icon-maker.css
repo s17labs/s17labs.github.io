@@ -1339,3 +1339,39 @@ input.text-input::placeholder {
     font-size: 0.72rem;
   }
 }
+
+/* Tap targets (a11y audit 2026-12-25): scoped to Icon Maker so shared
+   tool.css recipes keep their size on other tools. Specificity beats
+   tool.css, which loads after this file in the production bundle. */
+.workspace .panel-tab {
+  min-height: 44px;
+}
+
+.workspace .bgtype-row .choice-btn,
+.workspace .flip-btn {
+  min-height: 44px;
+}
+
+.workspace .preset-btn {
+  min-height: 40px;
+}
+
+.workspace .cp-swatch {
+  width: 44px;
+}
+
+.workspace .cp-hex-input {
+  min-height: 44px;
+}
+
+.workspace input[type='text'] {
+  min-height: 44px;
+}
+
+/* Lookup link: grow the hit area without moving the header row.
+   :not([hidden]) keeps the inactive source link hidden. */
+.workspace .link-secondary-permanent:not([hidden]) {
+  display: inline-block;
+  padding-block: 0.55rem;
+  margin-block: -0.55rem;
+}
