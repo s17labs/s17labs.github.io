@@ -6,6 +6,7 @@ import { initColorPickers, setColorPickerValue } from './color-picker';
 import { paintRangeFill } from '../range-fill';
 import { LOCAL_EMOJI } from './emoji-assets';
 import { decodeDesign, encodeDesign, type ShareDesign } from './icon-maker-share';
+import { parseHeadlessRequest, type RenderFormat } from './icon-maker-headless';
 import {
   layerBox,
   parseOverlaySettings,
@@ -3859,9 +3860,7 @@ elShareBtn.addEventListener('click', async () => {
   setTimeout(() => (elShareBtn.innerHTML = shareBtnHtml), 2400);
 });
 
-function restoreSharedDesign(): void {
-  const d = decodeDesign(location.hash);
-  if (!d) return;
+function applyDesign(d: ShareDesign): void {
   setSource(d.source as IconSource);
   Object.assign(S, {
     iconColor: d.iconColor,
@@ -3901,6 +3900,89 @@ function restoreSharedDesign(): void {
   handleIconInput();
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Headless render mode for agents: ?render=png|svg|android&size=512 plus a
+// design from the share hash (#d=…) or readable params (?source=bi&name=…).
+// Downloads the file and marks <body data-render-status="done|error">.
+// window.s17IconMaker.render(design, options) returns a Blob directly.
+// ─────────────────────────────────────────────────────────────────────────────
+async function waitForValidDesign(needsOverlay: boolean): Promise<boolean> {
+  for (let i = 0; i < 150; i++) {
+    if (S.valid && (!needsOverlay || S.overlay.valid)) return true;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return false;
+}
+
+async function renderDesignBlob(
+  design: ShareDesign,
+  format: RenderFormat,
+  size: number,
+): Promise<Blob> {
+  applyDesign(design);
+  if (!(await waitForValidDesign(!!design.overlay))) {
+    throw new Error('Icon Maker could not resolve that design.');
+  }
+  if (format === 'svg') {
+    return new Blob([await buildEditableSVG()], { type: 'image/svg+xml' });
+  }
+  if (format === 'android') {
+    throw new Error('Android package renders through the render URL, not the Blob API.');
+  }
+  await fontsReady();
+  return svgTextToPngBlob(await buildExportSVG(), size, size);
+}
+
+interface IconMakerApi {
+  render: (
+    design: ShareDesign,
+    options?: { format?: RenderFormat; size?: number },
+  ) => Promise<Blob>;
+  currentDesign: () => ShareDesign;
+}
+(window as unknown as { s17IconMaker: IconMakerApi }).s17IconMaker = {
+  render: (design, options) =>
+    renderDesignBlob(design, options?.format ?? 'png', options?.size ?? 512),
+  currentDesign,
+};
+
+async function runHeadlessRender(): Promise<void> {
+  const req = parseHeadlessRequest(location.search, location.hash);
+  if (!req.format) {
+    if (req.design) applyDesign(req.design);
+    return;
+  }
+  document.body.dataset.renderStatus = 'working';
+  try {
+    if (!req.design) throw new Error('No design in URL.');
+    applyDesign(req.design);
+    if (!(await waitForValidDesign(!!req.design.overlay))) {
+      throw new Error('Could not resolve that design.');
+    }
+    const base = req.filename ?? exportBaseName();
+    if (req.format === 'android') {
+      if (nonSquareBg()) throw new Error('Android render needs a square or no background shape.');
+      await exportAndroid();
+    } else if (req.format === 'svg') {
+      downloadBlob(
+        new Blob([await buildEditableSVG()], { type: 'image/svg+xml' }),
+        `${base}.svg`,
+      );
+    } else {
+      await fontsReady();
+      downloadBlob(
+        await svgTextToPngBlob(await buildExportSVG(), req.size, req.size),
+        `${base}-${req.size}x${req.size}.png`,
+      );
+    }
+    document.body.dataset.renderStatus = 'done';
+  } catch (error) {
+    document.body.dataset.renderStatus = 'error';
+    document.body.dataset.renderError =
+      error instanceof Error ? error.message : 'Render failed.';
+  }
+}
+
 initColorPickers();
 setPreset(128);
-restoreSharedDesign();
+void runHeadlessRender();

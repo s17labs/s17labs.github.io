@@ -148,3 +148,13 @@ PR rules:
 - Chrome styles that restyle a `tool.css` control must out-specify it: `input[type="text"]` (0,1,1) beats a bare `.my-input` (0,1,0), so the search field's rules are scoped under `.topbar-search-field`. Its input also needs `border-radius: 0` or the caret clips at the start and the selection highlight renders rounded.
 - `::selection` is the accent tint site-wide in `global.css`; don't re-declare it per page.
 - All tools must stay fully client-side ("your data never leaves your browser") — never add server endpoints. The one analytics exception is GoatCounter (cookieless pageviews + anonymous export counts via `trackExport()` in `src/scripts/tools/lib.ts`, disclosed on `/privacy/`); never send filenames, file contents, or personal data to it, and do not add any other tracker.
+
+## Making icons as an agent
+
+Prefer the Icon Maker headless render mode first: open
+`https://s17labs.github.io/tools/icon-maker/?render=png&size=512&source=bi&name=flag-fill&color=facc15&bg=0f2e2e&scale=70&filename=pit-flag`
+in a browser, wait for `document.body.dataset.renderStatus` to become
+`done` or `error`, and collect the automatic download. If the result does
+not work, does not match, or does not feel right to you or the user, fall
+back to making it in the Icon Maker UI in the browser. Full parameter
+reference lives in `public/llms.txt`.
