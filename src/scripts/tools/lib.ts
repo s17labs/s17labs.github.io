@@ -39,19 +39,24 @@ declare global {
 /** Anonymous export count for GoatCounter, e.g. `export-video-toolkit`.
     Sends only the tool slug from the URL — never filenames or file contents.
     No-ops when the script is blocked or has not loaded yet. */
-export function trackExport(): void {
+export function trackExport(variant?: string): void {
   try {
     const slug = window.location.pathname.match(/\/tools\/([^/]+)/)?.[1];
     if (!slug) return;
-    window.goatcounter?.count({ path: `export-${slug}`, title: `Export: ${slug}`, event: true });
+    const suffix = variant ? `-${variant}` : '';
+    window.goatcounter?.count({
+      path: `export-${slug}${suffix}`,
+      title: `Export: ${slug}${suffix}`,
+      event: true,
+    });
   } catch {
     /* analytics must never break an export */
   }
 }
 
 /** Anchor-tag download. Blob URLs are revoked after `revokeAfterMs`. */
-export function downloadUrl(url: string, name: string, revokeAfterMs = 1000): void {
-  trackExport();
+export function downloadUrl(url: string, name: string, revokeAfterMs = 1000, variant?: string): void {
+  trackExport(variant);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
@@ -62,8 +67,8 @@ export function downloadUrl(url: string, name: string, revokeAfterMs = 1000): vo
 }
 
 /** Blob download via a temporary object URL. */
-export function downloadBlob(blob: Blob, name: string): void {
-  downloadUrl(URL.createObjectURL(blob), name);
+export function downloadBlob(blob: Blob, name: string, variant?: string): void {
+  downloadUrl(URL.createObjectURL(blob), name, 1000, variant);
 }
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;

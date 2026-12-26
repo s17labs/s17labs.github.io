@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { library, findIconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { iconSvg } from '../../icons';
-import { announce, downloadBlob, normalizeHex, svgTextToPngBlob } from './lib';
+import { announce, downloadBlob, normalizeHex, svgTextToPngBlob, trackExport } from './lib';
 import { initColorPickers, setColorPickerValue } from './color-picker';
 import { paintRangeFill } from '../range-fill';
 import { LOCAL_EMOJI } from './emoji-assets';
@@ -3564,7 +3564,7 @@ Source Code              — https://github.com/s17labs/tools`;
 // ─────────────────────────────────────────────────────────────────────────────
 const ANDROID_BTN_HTML = `<span style="font-size:1.05rem;display:inline-flex;">${iconSvg('android')}</span><span><span class="android-label">Export Android Package</span><span class="android-sub"> · .zip</span></span>`;
 
-async function exportAndroid(): Promise<void> {
+async function exportAndroid(variant?: string): Promise<void> {
   if (!S.valid) {
     exportError(true, EXPORT_ERROR_DEFAULT);
     return;
@@ -3661,7 +3661,7 @@ async function exportAndroid(): Promise<void> {
     setProgress(100, `Done — ${densities.length * 2 + 1} images${suffix}`);
 
     showAndroidPreview(densities);
-    downloadBlob(zipBlob, `${safeName}-android-icons.zip`);
+    downloadBlob(zipBlob, `${safeName}-android-icons.zip`, variant);
     announce(`Android icon package downloaded with ${densities.length * 2 + 1} images`);
 
     setTimeout(() => {
@@ -3679,7 +3679,7 @@ async function exportAndroid(): Promise<void> {
   }
 }
 
-document.getElementById('android-btn')!.addEventListener('click', exportAndroid);
+document.getElementById('android-btn')!.addEventListener('click', () => void exportAndroid());
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Android preview thumbnails
@@ -3941,8 +3941,11 @@ interface IconMakerApi {
   currentDesign: () => ShareDesign;
 }
 (window as unknown as { s17IconMaker: IconMakerApi }).s17IconMaker = {
-  render: (design, options) =>
-    renderDesignBlob(design, options?.format ?? 'png', options?.size ?? 512),
+  render: async (design, options) => {
+    const blob = await renderDesignBlob(design, options?.format ?? 'png', options?.size ?? 512);
+    trackExport('headless');
+    return blob;
+  },
   currentDesign,
 };
 
@@ -3962,17 +3965,19 @@ async function runHeadlessRender(): Promise<void> {
     const base = req.filename ?? exportBaseName();
     if (req.format === 'android') {
       if (nonSquareBg()) throw new Error('Android render needs a square or no background shape.');
-      await exportAndroid();
+      await exportAndroid('headless');
     } else if (req.format === 'svg') {
       downloadBlob(
         new Blob([await buildEditableSVG()], { type: 'image/svg+xml' }),
         `${base}.svg`,
+        'headless',
       );
     } else {
       await fontsReady();
       downloadBlob(
         await svgTextToPngBlob(await buildExportSVG(), req.size, req.size),
         `${base}-${req.size}x${req.size}.png`,
+        'headless',
       );
     }
     document.body.dataset.renderStatus = 'done';
