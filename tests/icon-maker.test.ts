@@ -55,6 +55,7 @@ test('parseOverlaySettings rejects anything malformed', () => {
 });
 
 import { decodeDesign, encodeDesign } from '../src/scripts/tools/icon-maker-share.ts';
+import { parseHeadlessRequest } from '../src/scripts/tools/icon-maker-headless.ts';
 
 test('share design round-trips through the URL hash', () => {
   const design = {
@@ -82,4 +83,27 @@ test('decodeDesign rejects malformed hashes', () => {
   assert.equal(decodeDesign(''), null);
   assert.equal(decodeDesign('#d=!!!'), null);
   assert.equal(decodeDesign('#d=' + encodeDesign({ v: 1, source: 'svg' } as never)), null);
+});
+
+test('headless request parses readable params', () => {
+  const req = parseHeadlessRequest(
+    '?render=png&size=256&source=bi&name=flag-fill&color=facc15&bg=0f2e2e&scale=70&overlayName=stopwatch&overlayColor=2dd4bf',
+    '',
+  );
+  assert.equal(req.format, 'png');
+  assert.equal(req.size, 256);
+  assert.equal(req.design?.name, 'flag-fill');
+  assert.equal(req.design?.iconColor, '#facc15');
+  assert.equal(req.design?.overlay?.name, 'stopwatch');
+});
+
+test('headless request prefers share hash and rejects bad format', () => {
+  const design = {
+    v: 1 as const, source: 'bi', name: 'star-fill', iconColor: '#ffffff',
+    bgColor: '#000000', bgColor2: '#ffffff', bgType: 'solid', bgAngle: 135,
+    bgShape: 'square', scale: 70, offsetY: 0,
+  };
+  const req = parseHeadlessRequest('?render=gif&name=other', '#d=' + encodeDesign(design));
+  assert.equal(req.format, null);
+  assert.equal(req.design?.name, 'star-fill');
 });

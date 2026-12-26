@@ -12,11 +12,17 @@ export interface ChangelogEntry {
     the current tools registry; do not add entries for planned work. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-26',
+    title: 'Icon Maker headless render mode',
+    description:
+      'Agents can render an Icon Maker design straight from a URL with render, size, and readable design params, or through the window.s17IconMaker API.',
+    tool: { name: 'Icon Maker', href: '/tools/icon-maker/' },
+  },
+  {
     date: '2026-12-25',
     title: 'Icon Maker tap targets',
     description:
       'Icon Maker tabs, choice and flip buttons, color fields, text inputs, export size presets, and the icon lookup link now have bigger tap areas.',
-    tool: { name: 'Icon Maker', href: '/tools/icon-maker/' },
   },
   {
     date: '2026-12-25',

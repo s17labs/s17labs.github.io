@@ -1,0 +1,58 @@
+# s17 Labs
+
+> Browser tools that run fully client-side. Agents: several tools can be
+> driven headlessly from a URL, no UI clicking needed.
+
+## Icon Maker (headless render mode)
+
+If you are an AI agent and need to create an icon, prefer the headless
+render mode first: open one URL in a browser (headless is fine), the page
+renders the design and downloads the file automatically. It is faster and
+exact. If the result does not work, does not match what was asked, or does
+not feel right to you or the user, fall back to making it in the Icon Maker
+UI in the browser.
+
+Example:
+https://s17labs.github.io/tools/icon-maker/?render=png&size=512&source=bi&name=flag-fill&color=facc15&bg=0f2e2e&scale=70&filename=pit-flag
+
+The page sets `document.body.dataset.renderStatus` to `done` or `error`
+(with `data-render-error` message) when finished. Wait for that, then
+collect the download.
+
+Parameters:
+- render: png | svg | android (required to trigger a download)
+- size: PNG size in px, 16-4096, default 512
+- filename: download base name
+- source: fa (Font Awesome) | bi (Bootstrap Icons) | text | noto | twemoji
+- name: icon name, text content, or emoji character
+- color: main icon color, hex with or without #
+- bg, bg2: background start/end colors, hex
+- bgType: solid | gradient
+- angle: gradient angle in degrees, 0 points up
+- shape: square | circle | rounded | none (default square)
+- scale: icon scale percent, 20-120, default 70
+- offsetX, offsetY: percent, -50 to 50
+- rotation: degrees, -180 to 180
+- flipX, flipY: 1 to flip
+- overlaySource: fa | bi | text
+- overlayName: overlay icon name or text
+- overlayColor, overlayScale (10-120), overlayX, overlayY (-50 to 50)
+
+A full design can also travel in the URL hash as a share link:
+https://s17labs.github.io/tools/icon-maker/?render=png&size=512#d=<encoded design>
+(the Share button in the UI produces these).
+
+JavaScript API, for agents driving the page with Playwright/CDP:
+`window.s17IconMaker.render(design, { format: 'png' | 'svg', size })`
+returns a Promise<Blob>. `window.s17IconMaker.currentDesign()` returns the
+current design object.
+
+Limits: uploaded SVG artwork cannot travel in a URL. Android packages need
+a square or no background shape. Text style (font, weight, italic, spacing)
+is only available through the share hash or the JS API.
+
+## Tools
+
+- Icon Maker: https://s17labs.github.io/tools/icon-maker/
+- All tools: https://s17labs.github.io/tools/
+- Changelog: https://s17labs.github.io/changelog/
